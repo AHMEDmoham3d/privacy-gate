@@ -309,15 +309,15 @@
       '<div class="honest measure"><b>الأرقام المقيسة</b>' +
       '<p style="margin:6px 0">٢٤ ملف مُعلَّم (٢٥ حالة معروفة الإجابة) + ٨ حالات صعبة، ٧٩ عنصر متوقع في المجموع. الملفات موجودة في الريبو (ts-*.txt) والمقياس يتشغّل بـ <code dir="ltr">node ts-measure.mjs</code>.</p>' +
       '<table class="mtable"><thead><tr><th>النوع</th><th>اتعدّ صح</th><th>زيادة</th><th>ناقص</th><th>precision</th><th>recall</th></tr></thead><tbody>' +
-      '<tr><td>رقم قومي</td><td>٢٩</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>موبايل</td><td>٢٠</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>أرضي</td><td>٥</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>حساب بنكي (IBAN)</td><td>٦</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>بطاقة</td><td>١</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>بريد إلكتروني</td><td>٦</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>عنوان سكن</td><td>٧</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>سجل تجاري</td><td>٣</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
-      '<tr><td>بطاقة ضريبية</td><td>٢</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>رقم قومي</td><td>٢٩</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>موبايل</td><td>٢٠</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>أرضي</td><td>٥</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>حساب بنكي (IBAN)</td><td>٦</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>بطاقة</td><td>١</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>بريد إلكتروني</td><td>٦</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>عنوان سكن</td><td>٧</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>سجل تجاري</td><td>٣</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
+      '<tr><td>بطاقة ضريبية</td><td>٢</td><td>٠</td><td>٠</td><td><bdi>100%</bdi></td><td><bdi>100%</bdi></td></tr>' +
       '</tbody></table>' +
       '<p style="margin:8px 0"><b>الرقم ده مش دليل على دقة على بيانات حقيقية.</b> المجموعة دي أنا اللي بنيتها، وكل حالة فيها معروف إجابتها مقدّمًا. ' +
       'اللي بتثبته إن القواعد بتعمل اللي بتقوله (مفيش رقم قومي مزيف بيتعدّ، ومفيش رقم حقيقي البنية بيترمي، والفاتورة النضيفة بتطلع صفر) — ' +
