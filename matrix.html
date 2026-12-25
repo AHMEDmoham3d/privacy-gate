@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مصفوفة التغطية — بوابة الخصوصية</title>
+<style>
+  :root{--paper:#F7F7F5;--card:#fff;--ink:#101114;--ink-2:#3D4046;--muted:#6E7178;--line:#E4E4DF;--red:#A3231C;--soft:#FBEFEE;--amber:#8A5B00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Arabic",Tahoma,Arial,sans-serif;font-size:16px;line-height:1.65}
+  .wrap{max-width:980px;margin:0 auto;padding:0 20px}
+  header{position:sticky;top:0;z-index:5;background:rgba(247,247,245,.93);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700}
+  .mark{width:15px;height:15px;border:2.5px solid var(--ink);border-radius:3px 3px 3px 8px}
+  .back{font-size:13px;color:var(--ink-2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 13px;background:#fff}
+  h1{font-size:clamp(24px,4.4vw,34px);letter-spacing:-.03em;margin:34px 0 10px;line-height:1.3}
+  .lede{color:var(--ink-2);margin:0 0 8px;max-width:70ch}
+  .note{font-size:13px;color:var(--muted);margin:0 0 22px}
+  table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:14px}
+  th,td{padding:13px 14px;text-align:right;vertical-align:top;border-bottom:1px solid var(--line)}
+  th{background:#FAFAF7;font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td.path{font-weight:600;width:190px}
+  td.path small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:3px}
+  .st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+  .st.yes{background:#EAF4EE;color:#1F6B41}
+  .st.part{background:#FBF4E6;color:var(--amber)}
+  .st.no{background:var(--soft);color:var(--red)}
+  td.what{color:var(--ink-2);font-size:13.5px}
+  td.fix{color:var(--ink-2);font-size:13.5px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:14px 0 0}
+  .foot{margin:26px 0 60px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:720px){
+    table,thead,tbody,tr,td,th{display:block}
+    thead{display:none}
+    tr{border-bottom:1px solid var(--line);padding:6px 0}
+    td{border:0;padding:6px 14px}
+    td.path{width:auto;padding-top:12px}
+    td::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><span class="mark"></span>بوابة الخصوصية — مصفوفة التغطية</div>
+  <a class="back" href="./">الموقع</a>
+</div></header>
+
+<main class="wrap">
+  <h1>إيه اللي الإضافة بتغطيه، وإيه اللي لأ</h1>
+  <p class="lede">كل مسار ممكن البيانات تخرج منه، وحالته بالظبط. اللي مش مغطى مكتوب عليه «مش مغطى» بالنص — مش علامة صح.</p>
+  <p class="note">آخر تحديث: ٢٥ ديسمبر ٢٠٢٦ · النسخة ٠.٢ من الإضافة.</p>
+
+  <table>
+    <thead><tr><th>المسار</th><th>الحالة</th><th>إيه اللي بيحصل فعلًا</th><th>الحل المقترح</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="path">شاتات الـAI في المتصفح<small>ChatGPT · Claude · Gemini</small></td>
+        <td data-l="الحالة"><span class="st part">مغطى جزئيًا</span></td>
+        <td class="what" data-l="بيحصل إيه">تحذير قبل الإرسال فيه النوع والعدد والقيمة مقنّعة، وأربع اختيارات: <b>عمّي وابعت</b> · ابعته زي ما هو · امسح الحساس · إلغاء. التعتيم بيستبدل الحاجات بمثال صالح الشكل ويرجّع الحقيقي في الرد على شاشة الموظف. متأكد على Gemini؛ ChatGPT وClaude صفحاتهم بتمنع المتصفح الآلي فمحدداتهم مش متأكدة.</td>
+        <td class="fix" data-l="الحل">تجربة على حساب حقيقي للتأكد من محددات الصفحة (سطرين في الكود لو اتغيرت).</td>
+      </tr>
+      <tr>
+        <td class="path">واتساب ويب — صادر<small>web.whatsapp.com</small></td>
+        <td data-l="الحالة"><span class="st part">مغطى في الكود · مش متجرب</span></td>
+        <td class="what" data-l="بيحصل إيه">نفس سلوك الشاتات: تحذير + تعتيم + إرسال زي ما هو + تسجيل. الإضافة بتحمّل على الصفحة، بس <b>ما اتجربتش</b> لأن واتساب ويب محتاج مسح QR من تليفون، ومفيش جلسة مفتوحة عندنا.</td>
+        <td class="fix" data-l="الحل">تجربة على رقم المكتب: مسح QR مرة واحدة، وبعدها نص ساعة تجربة.</td>
+      </tr>
+      <tr>
+        <td class="path">واتساب ويب — وارد<small>رسائل جاية من العملاء</small></td>
+        <td data-l="الحالة"><span class="st part">تعليم بس</span></td>
+        <td class="what" data-l="بيحصل إيه">الرسالة الجاية بتاخد شارة «عنصر حساس» وبتتسجل في العدّاد، <b>وبتوصل عادي ومش بتتوقف</b> — مش من حقنا نوقف رسالة جاية. مفيش تعتيم على الوارد.</td>
+        <td class="fix" data-l="الحل">تنبيه لصاحب المكتب على الرسائل الواردة الحساسة، ومنع تحويلها لبرة من نفس الجهاز.</td>
+      </tr>
+      <tr>
+        <td class="path">البريد الإلكتروني<small>Gmail · Outlook في المتصفح</small></td>
+        <td data-l="الحالة"><span class="st no">مش مغطى</span></td>
+        <td class="what" data-l="بيحصل إيه">مفيش أي حاجة. الإضافة مش متسجلة على صفحات البريد، ومحرر الإيميل تركيبه مختلف عن مربع الشات.</td>
+        <td class="fix" data-l="الحل">نفس الغلاف على نافذة كتابة الإيميل. شغل حوالي أسبوع، والمحرك جاهز يتعاد استخدامه.</td>
+      </tr>
+      <tr>
+        <td class="path">المرفقات<small>PDF · صور · Word · Excel</small></td>
+        <td data-l="الحالة"><span class="st no">مش مغطى</span></td>
+        <td class="what" data-l="بيحصل إيه">لو الموظف رفع ملف أو صورة في الشات، مفيش فحص خالص — الإضافة بتقرا النص المكتوب في المربع بس.</td>
+        <td class="fix" data-l="الحل">قراءة الملف في المتصفح قبل الرفع (PDF نصي سهل، الصور محتاجة OCR والعربي فيه مش دقيق ١٠٠٪).</td>
+      </tr>
+      <tr>
+        <td class="path">تطبيق الموبايل<small>واتساب · تليجرام · تطبيقات AI</small></td>
+        <td data-l="الحالة"><span class="st no">مش مغطى</span></td>
+        <td class="what" data-l="بيحصل إيه">مفيش أي حاجة — الإضافة متصفح بس. وده غالبًا المسار اللي بيحصل فيه أكبر تسريب فعلي.</td>
+        <td class="fix" data-l="الحل">لوحة مفاتيح على أندرويد/آيفون، أو إدارة أجهزة (MDM) على موبايلات الشركة.</td>
+      </tr>
+      <tr>
+        <td class="path">تطبيق الديسكتوب<small>واتساب · Slack · ChatGPT app</small></td>
+        <td data-l="الحالة"><span class="st no">مش مغطى</span></td>
+        <td class="what" data-l="بيحصل إيه">مفيش — برنامج منفصل مش صفحة في المتصفح، فالإضافة مش بتشوفه.</td>
+        <td class="fix" data-l="الحل">بروكسي أو DNS على شبكة المكتب، أو وكيل (agent) على الجهاز. التكلفة أعلى بكتير، وبيغطي كل الأجهزة مرة واحدة.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="legend">
+    <span><span class="st yes">مغطى</span> اشتغل واتجرب</span>
+    <span><span class="st part">جزئي</span> موجود في الكود ومش متأكد منه أو بيعمل جزء من الشغل</span>
+    <span><span class="st no">مش مغطى</span> مفيش أي حماية</span>
+  </div>
+
+  <div class="foot">
+    اللي بيتسجل: نوع العنصر · الموقع · الوقت · قرار الموظف. <b>مفيش قيمة بتتخزن</b>، ومفيش سيرفر — كله على جهاز الموظف.
+    التغطية الحالية = المتصفح. أي مسار برة المتصفح محتاج حاجة تانية، ومكتوب جنبه إيه هي.
+  </div>
+</main>
+</body>
+</html>
