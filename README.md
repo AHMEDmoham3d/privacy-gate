@@ -45,7 +45,7 @@ index.html  styles.css  engine.js  app.js  samples.js
 ## الاختبارات
 
 ```
-node test/engine.test.mjs
+node engine.test.mjs
 ```
 
 ٣١ اختبار على التحقق الحسابي، الأرقام العربية، المسافات والشرطات، عدم العد المزدوج، ضوضاء الفواتير، وقراءة ملفات الواتساب وCSV.
