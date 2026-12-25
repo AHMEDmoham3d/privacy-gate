@@ -71,22 +71,42 @@
     $('run').disabled = !(state.files.length || paste.length > 20);
   }
 
+  function decodeText(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) {
+      try { return new TextDecoder('windows-1256').decode(buf); }
+      catch (e2) { return new TextDecoder('utf-8').decode(buf); }
+    }
+  }
+
+  async function handleFile(file) {
+    var name = file.name || 'ملف';
+    if (/\.(xls|pdf|docx|zip|rar)$/i.test(name)) {
+      alert('الملف "' + name + '" مش نص مقروء. لو Excel قديم (.xls) احفظه .xlsx أو CSV، أو افتحه وانسخ النص.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      alert('الملف "' + name + '" كبير (' + Math.round(file.size / 1048576) + ' م.ب). قسّمه لأجزاء أصغر.');
+      return;
+    }
+    try {
+      var buf = await file.arrayBuffer();
+      var text, label = name;
+      if (/\.xlsx$/i.test(name)) {
+        var res = await window.PGXlsx.toCsv(buf);
+        text = res.csv;
+        label = name + ' (شيت ' + res.rows + ' صف)';
+      } else {
+        text = decodeText(buf);
+      }
+      addFile(label, text);
+    } catch (e) {
+      alert('مقدرتش أقرا الملف "' + name + '": ' + (e && e.message ? e.message : e));
+    }
+  }
+
   function readFiles(list) {
-    Array.prototype.forEach.call(list, function (file) {
-      var name = file.name || 'ملف';
-      if (/\.(xlsx|xls|pdf|docx|zip|rar)$/i.test(name)) {
-        alert('الملف "' + name + '" مش نص مقروء. حوّله CSV أو TXT الأول — أو افتحه وانسخ النص والصقه.');
-        return;
-      }
-      if (file.size > 6 * 1024 * 1024) {
-        alert('الملف "' + name + '" كبير (' + Math.round(file.size / 1048576) + ' م.ب). قسّمه لأجزاء أصغر.');
-        return;
-      }
-      var fr = new FileReader();
-      fr.onload = function () { addFile(name, String(fr.result || '')); };
-      fr.onerror = function () { alert('مقدرتش أقرا الملف "' + name + '".'); };
-      fr.readAsText(file, 'utf-8');
-    });
+    Array.prototype.forEach.call(list, function (file) { handleFile(file); });
   }
 
   /* ---------- تشغيل الفحص ---------- */
@@ -286,6 +306,26 @@
       'مش بيعرف مين شافها ولا فين راحت. مش بيحكم قانونيًا ومش بديل عن محامي. ' +
       'لو المرسل مش واضح في الملف، بنكتب «المرسل غير معروف» — مش بنخمّن اسم حد. ' +
       'اتهام حد بالغلط أخطر من إننا نسيب حاجة.</div>' +
+      '<div class="honest measure"><b>الأرقام المقيسة</b>' +
+      '<p style="margin:6px 0">٢٤ ملف مُعلَّم (٢٥ حالة معروفة الإجابة) + ٨ حالات صعبة، ٧٩ عنصر متوقع في المجموع. الملفات موجودة في الريبو (ts-*.txt) والمقياس يتشغّل بـ <code dir="ltr">node ts-measure.mjs</code>.</p>' +
+      '<table class="mtable"><thead><tr><th>النوع</th><th>اتعدّ صح</th><th>زيادة</th><th>ناقص</th><th>precision</th><th>recall</th></tr></thead><tbody>' +
+      '<tr><td>رقم قومي</td><td>٢٩</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>موبايل</td><td>٢٠</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>أرضي</td><td>٥</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>حساب بنكي (IBAN)</td><td>٦</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>بطاقة</td><td>١</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>بريد إلكتروني</td><td>٦</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>عنوان سكن</td><td>٧</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>سجل تجاري</td><td>٣</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '<tr><td>بطاقة ضريبية</td><td>٢</td><td>٠</td><td>٠</td><td>١٠٠٪</td><td>١٠٠٪</td></tr>' +
+      '</tbody></table>' +
+      '<p style="margin:8px 0"><b>الرقم ده مش دليل على دقة على بيانات حقيقية.</b> المجموعة دي أنا اللي بنيتها، وكل حالة فيها معروف إجابتها مقدّمًا. ' +
+      'اللي بتثبته إن القواعد بتعمل اللي بتقوله (مفيش رقم قومي مزيف بيتعدّ، ومفيش رقم حقيقي البنية بيترمي، والفاتورة النضيفة بتطلع صفر) — ' +
+      'مش إنها دقيقة على تصدير حقيقي من مستشفى أو بنك. الدقة دي لسه متقاسة على بيانات واقعية.</p>' +
+      '<p style="margin:8px 0"><b>حالات معروفة إنها بتفشل:</b> رقم قومي مقسوم على سطرين (بينفصل ومايتقراش)، أرقام بينها نقط (0101.234.5678) أو أقواس ((03) 555-1234)، ' +
+      'أسماء أو عناوين من غير كلمة دالة، وملف Excel بيقرا الشيت الأول بس والتواريخ فيه بتطلع أرقام.</p>' +
+      '<p style="margin:8px 0"><b>الصيغ المدعومة:</b> txt · csv · log · تصدير واتساب · xlsx (الشيت الأول) — بترميز UTF-8 أو Windows-1256.</p>' +
+      '</div>' +
       '</div>';
 
     renderBaseline();

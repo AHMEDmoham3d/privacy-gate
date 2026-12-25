@@ -1,0 +1,386 @@
+[
+ {
+  "file": "ts-c01-invoice.txt",
+  "sector": "accounting",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "أرقام فواتير ومبالغ وتواريخ — المتوقع صفر"
+ },
+ {
+  "file": "ts-c02-hospital-chat.txt",
+  "sector": "hospital",
+  "expected": {
+   "national_id": 8,
+   "mobile": 7,
+   "landline": 0,
+   "iban": 1,
+   "card": 0,
+   "email": 2,
+   "address": 5,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "تصدير واتساب حقيقي الشكل"
+ },
+ {
+  "file": "ts-c03-bank.csv",
+  "sector": "bank",
+  "expected": {
+   "national_id": 7,
+   "mobile": 2,
+   "landline": 0,
+   "iban": 2,
+   "card": 0,
+   "email": 1,
+   "address": 1,
+   "commercial_register": 1,
+   "tax_card": 1
+  },
+  "note": "CSV بعناوين date/sender/message"
+ },
+ {
+  "file": "ts-c04-email-signature.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 2,
+   "landline": 1,
+   "iban": 0,
+   "card": 0,
+   "email": 2,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "إيميل عادي بتوقيع"
+ },
+ {
+  "file": "ts-c05-lookalikes.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "أرقام ١٤ رقم بس فاشلة في التحقق — المتوقع صفر"
+ },
+ {
+  "file": "ts-c06-partial.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 1,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "بنية صح وخانة تحقق غلط — يتعدّ جزئي مش يترمي"
+ },
+ {
+  "file": "ts-c07-arabic-digits.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 1,
+   "mobile": 1,
+   "landline": 1,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "أرقام هندية/عربية بمسافات وشرطات"
+ },
+ {
+  "file": "ts-c08-context.txt",
+  "sector": "accounting",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 1,
+   "tax_card": 1
+  },
+  "note": "السجل والبطاقة من السياق؛ نفس الرقم بدون سياق مايتعدّش"
+ },
+ {
+  "file": "ts-c09-numbers-no-context.txt",
+  "sector": "accounting",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "نفس الأرقام بدون كلمات سياق — المتوقع صفر"
+ },
+ {
+  "file": "ts-c10-iban.txt",
+  "sector": "bank",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 2,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "اتنين IBAN: واحد سليم وواحد mod97 فاشل"
+ },
+ {
+  "file": "ts-c11-cards.txt",
+  "sector": "bank",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 1,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "Luhn سليم ضد Luhn فاشل"
+ },
+ {
+  "file": "ts-c12-school.csv",
+  "sector": "school",
+  "expected": {
+   "national_id": 3,
+   "mobile": 1,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "شيت درجات — بيانات طلبة"
+ },
+ {
+  "file": "ts-c13-law-memo.txt",
+  "sector": "law",
+  "expected": {
+   "national_id": 1,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 1,
+   "tax_card": 0
+  },
+  "note": "أرقام قضايا وتوكيلات مش شخصية"
+ },
+ {
+  "file": "ts-c14-id-column.csv",
+  "sector": "general",
+  "expected": {
+   "national_id": 3,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "عمود أرقام قومية في CSV بسيط"
+ },
+ {
+  "file": "ts-c15-phones.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 4,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "أربع صيغ موبايل صحيحة وواحدة طولها غلط"
+ },
+ {
+  "file": "ts-c16-address.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 1,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "عنوان واحد"
+ },
+ {
+  "file": "ts-c17-english.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 1,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 1,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "نص إنجليزي — رقم الفاتورة مش شخصي"
+ },
+ {
+  "file": "ts-c18-nothing.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "نص إداري — المتوقع صفر"
+ },
+ {
+  "file": "ts-c19-repeat.txt",
+  "sector": "hospital",
+  "expected": {
+   "national_id": 2,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "نفس الرقم مرتين = عدّتين (العدّاد بيعد الظهور مش الأشخاص)"
+ },
+ {
+  "file": "ts-c20-landline.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 3,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "تلات أرضي صح وواحد كوده غلط"
+ },
+ {
+  "file": "ts-c21-sensitive-only.txt",
+  "sector": "hospital",
+  "expected": {
+   "national_id": 0,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "حساس من غير أي رقم — بيتعدّ في نوع «محتوى حساس» بس"
+ },
+ {
+  "file": "ts-c22-no-header.csv",
+  "sector": "general",
+  "expected": {
+   "national_id": 1,
+   "mobile": 1,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "CSV مفيهوش عناوين — المتوقع يقرأه كنص"
+ },
+ {
+  "file": "ts-c23-prose.txt",
+  "sector": "general",
+  "expected": {
+   "national_id": 1,
+   "mobile": 1,
+   "landline": 0,
+   "iban": 0,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "أرقام في وسط جملة طويلة"
+ },
+ {
+  "file": "ts-c24-mixed.txt",
+  "sector": "bank",
+  "expected": {
+   "national_id": 1,
+   "mobile": 0,
+   "landline": 0,
+   "iban": 1,
+   "card": 0,
+   "email": 0,
+   "address": 0,
+   "commercial_register": 0,
+   "tax_card": 0
+  },
+  "note": "كشف حساب: أرقام مالية كتير وبيانات شخصين بس"
+ }
+]

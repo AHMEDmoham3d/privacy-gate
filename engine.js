@@ -112,7 +112,7 @@
     if (/^\d{11}$/.test(d) && MOBILE_PREFIX.indexOf(d.slice(0, 3)) >= 0) {
       return { type: 'mobile', value: d };
     }
-    if (/^\d{9,10}$/.test(d)) {
+    if (/^\d{9,10}$/.test(d) && d[0] === '0') {
       var two = d.slice(1, 3), one = d.slice(1, 2);
       var code = (LAND_CODES.indexOf(two) >= 0) ? two : (LAND_CODES.indexOf(one) >= 0 ? one : null);
       if (code) {
@@ -199,8 +199,20 @@
       words: ['بطاقه ضريبيه','بطاقة ضريبية','البطاقة الضريبية','رقم ضريبي','الرقم الضريبي','ملف ضريبي','بطاقه ضريبيه','ض.ب','رقم الملف الضريبي'],
       label: 'بطاقة ضريبية' }
   ];
-  var ADDRESS_WORDS = ['شارع','ش ','عمارة','عماره','برج','الدور','دور ','شقة','شقه','ميدان','حي ','قسم ',
-                       'مدينة','فيلا','كمبوند','طريق','مدخل','بجوار','أمام','امام','الطابق','عقار','منزل'];
+  var ADDRESS_WORDS = ['شارع','عمارة','عماره','برج','شقة','شقه','ميدان','حي ','قسم ',
+                       'مدينة','فيلا','كمبوند','طريق','بجوار','أمام','امام','عقار','منزل'];
+  var AR_LETTER = /[\u0621-\u064A]/;
+  // حدود الكلمة: الحرف اللي قبل الكلمة لازم يكون مش حرف، أو حرف جر/عطف ملزوق (و ف ب ل ك)
+  function boundaryOk(t, at) {
+    if (at <= 0) return true;
+    var prev = t[at - 1];
+    if (!AR_LETTER.test(prev)) return true;
+    if ('وفبلك'.indexOf(prev) >= 0) {
+      var p2 = at >= 2 ? t[at - 2] : '';
+      return !p2 || !AR_LETTER.test(p2);
+    }
+    return false;
+  }
 
   /* ---------- 10. قراءة السجلات ---------- */
   var MONTHS = { 'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,
@@ -428,6 +440,7 @@
           var from = 0, at;
           while ((at = nrm.text.indexOf(wn, from)) >= 0) {
             from = at + wn.length;
+            if (!boundaryOk(nrm.text, at)) continue;
             var origStart = nrm.map[at];
             var windowEnd = Math.min(text.length, origStart + 90);
             var tail = text.slice(origStart, windowEnd);
@@ -447,6 +460,7 @@
         while ((at = nrm.text.indexOf(wn, from)) >= 0) {
           from = at + wn.length;
           var origStart = nrm.map[at];
+          if (!boundaryOk(nrm.text, at)) continue;
           var recA = recordAt(origStart);
           var lim = recA ? Math.min(recA.end, origStart + 80) : Math.min(text.length, origStart + 80);
           var seg = text.slice(origStart, lim);
@@ -466,6 +480,7 @@
         var from = 0, at;
         while ((at = nrm.text.indexOf(wn, from)) >= 0) {
           from = at + wn.length;
+          if (!boundaryOk(nrm.text, at)) continue;
           var origPos = nrm.map[at];
           var rec3 = recordAt(origPos);
           var key = rec3 ? ('r' + rec3.index) : ('p' + origPos);
