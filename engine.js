@@ -1,0 +1,557 @@
+/* ============================================================
+   بوابة الخصوصية — محرّك الكشف
+   قواعد + تحقق حسابي. مفيش موديل، مفيش شبكة، مفيش تخزين.
+   ============================================================ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PGEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ---------- 1. تطبيع الأرقام العربية ---------- */
+  var AR_DIGIT = {
+    '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9',
+    '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'
+  };
+  function asciiDigits(s) {
+    return s.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (c) { return AR_DIGIT[c]; });
+  }
+
+  /* ---------- 2. تطبيع للكلمات العربية (مع خريطة مواضع) ---------- */
+  function normalizeArabic(text) {
+    var out = [], map = [];
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/.test(ch)) continue; // تشكيل + تطويل
+      var c = ch;
+      if ('أإآٱ'.indexOf(c) >= 0) c = 'ا';
+      else if (c === 'ى') c = 'ي';
+      else if (c === 'ة') c = 'ه';
+      else if (c === 'ؤ') c = 'و';
+      else if (c === 'ئ') c = 'ي';
+      else if (c === 'ك') c = 'ك';
+      out.push(c); map.push(i);
+    }
+    return { text: out.join(''), map: map };
+  }
+
+  /* ---------- 3. الرقم القومي المصري ---------- */
+  var GOV = {
+    '01':'القاهرة','02':'الإسكندرية','03':'بورسعيد','04':'السويس','11':'دمياط','12':'الدقهلية',
+    '13':'الشرقية','14':'القليوبية','15':'كفر الشيخ','16':'الغربية','17':'المنوفية','18':'البحيرة',
+    '19':'الإسماعيلية','21':'الجيزة','22':'بني سويف','23':'الفيوم','24':'المنيا','25':'أسيوط',
+    '26':'سوهاج','27':'قنا','28':'أسوان','29':'الأقصر','31':'البحر الأحمر','32':'الوادي الجديد',
+    '33':'مطروح','34':'شمال سيناء','35':'جنوب سيناء','88':'خارج الجمهورية'
+  };
+  var NID_WEIGHTS = [2,7,6,5,4,3,2,7,6,5,4,3,2];
+
+  function nidCheckDigit(d13) {
+    var sum = 0;
+    for (var i = 0; i < 13; i++) sum += (+d13[i]) * NID_WEIGHTS[i];
+    var r = 11 - (sum % 11);
+    if (r >= 10) r = 0;           // الحالتان 10 و11 بيتحولوا لصفر (شكل شائع ومتّبع)
+    return r;
+  }
+  function validDate(y, m, d) {
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+  /* بيرجّع {ok:true/false, level:'full'|'partial', reason, birth, gov, gender} */
+  function parseNID(digits) {
+    if (!/^\d{14}$/.test(digits)) return { ok: false, reason: 'length' };
+    var c = digits[0];
+    if (c !== '2' && c !== '3') return { ok: false, reason: 'century' };
+    var yy = +digits.substr(1, 2), mm = +digits.substr(3, 2), dd = +digits.substr(5, 2);
+    var year = c === '3' ? 2000 + yy : 1900 + yy;
+    if (!validDate(year, mm, dd)) return { ok: false, reason: 'date' };
+    var gov = digits.substr(7, 2);
+    if (!GOV[gov]) return { ok: false, reason: 'governorate' };
+    var expected = nidCheckDigit(digits);
+    var actual = +digits[13];
+    var full = expected === actual;
+    return {
+      ok: true, level: full ? 'full' : 'partial', reason: full ? null : 'checksum',
+      birth: year + '-' + pad(mm) + '-' + pad(dd), gov: GOV[gov], govCode: gov,
+      gender: (+digits[12] % 2 === 1) ? 'ذكر' : 'أنثى',
+      expected: expected, actual: actual
+    };
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------- 4. IBAN مصري (mod 97) ---------- */
+  function ibanMod97(raw) {
+    var s = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (!/^EG\d{2}[A-Z0-9]{25}$/.test(s)) return { valid: false, reason: 'shape', clean: s };
+    var rearr = s.slice(4) + s.slice(0, 4);
+    var numeric = rearr.replace(/[A-Z]/g, function (ch) { return (ch.charCodeAt(0) - 55).toString(); });
+    var rem = 0;
+    for (var i = 0; i < numeric.length; i++) rem = (rem * 10 + (+numeric[i])) % 97;
+    return { valid: rem === 1, reason: rem === 1 ? null : 'mod97', clean: s };
+  }
+
+  /* ---------- 5. Luhn (بطاقات) ---------- */
+  function luhn(digits) {
+    var sum = 0, alt = false;
+    for (var i = digits.length - 1; i >= 0; i--) {
+      var n = +digits[i];
+      if (alt) { n *= 2; if (n > 9) n -= 9; }
+      sum += n; alt = !alt;
+    }
+    return sum % 10 === 0;
+  }
+
+  /* ---------- 6. الهواتف ---------- */
+  var MOBILE_PREFIX = ['010', '011', '012', '015'];
+  var LAND_CODES = ['2','3','40','45','46','47','48','50','55','57','62','64','65','66','68','69',
+                    '82','84','86','88','92','93','95','96','97'];
+  function classifyPhone(digits) {
+    var d = digits;
+    if (/^0020\d{10}$/.test(d)) d = '0' + d.slice(4);
+    else if (/^20\d{10}$/.test(d)) d = '0' + d.slice(2);
+    if (/^\d{11}$/.test(d) && MOBILE_PREFIX.indexOf(d.slice(0, 3)) >= 0) {
+      return { type: 'mobile', value: d };
+    }
+    if (/^\d{9,10}$/.test(d)) {
+      var two = d.slice(1, 3), one = d.slice(1, 2);
+      var code = (LAND_CODES.indexOf(two) >= 0) ? two : (LAND_CODES.indexOf(one) >= 0 ? one : null);
+      if (code) {
+        var rest = d.length - 1 - code.length;
+        if (rest >= 6 && rest <= 8) return { type: 'landline', value: d, areaCode: code };
+      }
+    }
+    return null;
+  }
+
+  /* ---------- 7. الأنواع ---------- */
+  var TYPES = {
+    national_id:   { label: 'رقم قومي',              risk: 'critical' },
+    mobile:        { label: 'رقم موبايل',            risk: 'high' },
+    landline:      { label: 'رقم أرضي',              risk: 'medium' },
+    iban:          { label: 'حساب بنكي (IBAN)',       risk: 'critical' },
+    card:          { label: 'رقم بطاقة',              risk: 'critical' },
+    email:         { label: 'بريد إلكتروني',          risk: 'medium' },
+    address:       { label: 'عنوان سكن',              risk: 'high' },
+    commercial_register: { label: 'سجل تجاري',        risk: 'medium' },
+    tax_card:      { label: 'بطاقة ضريبية',           risk: 'medium' },
+    sensitive:     { label: 'محتوى حساس',             risk: 'high' }
+  };
+
+  /* ---------- 8. قوالب القطاعات ---------- */
+  var SECTORS = {
+    general: {
+      id: 'general', name: 'أي جهة', short: 'عام',
+      weight: { national_id: 5, iban: 5, card: 5, mobile: 3, landline: 1, email: 2, address: 3,
+                commercial_register: 2, tax_card: 2, sensitive: 2 },
+      sensitive: ['تشخيص','تحاليل','أشعة','علاج','رصيد','قرض','قضية','محكمة','حكم','درجات','نتيجة'],
+      risk: 'بيانات شخصية بتخرج من غير ضابط واضح.',
+      why: 'أي رقم قومي أو حساب بنكي أو عنوان بيتعرّف على شخص بعينه. لما يخرج في رسالة أو ملف، مش سهل ترجعه.'
+    },
+    hospital: {
+      id: 'hospital', name: 'مستشفى أو عيادة', short: 'مستشفى',
+      weight: { national_id: 5, mobile: 3, landline: 1, iban: 2, card: 2, email: 1, address: 3,
+                commercial_register: 1, tax_card: 1, sensitive: 5 },
+      sensitive: ['تشخيص','تحاليل','أشعة','عمليات','علاج','روشتة','سرطان','سكري','ضغط',
+                  'حمل','إجهاض','عدوى','فيروس','نفسي','إقامة'],
+      risk: 'الأسوأ في المستشفيات مش الرقم لوحده — الرقم مع التشخيص. الاتنين مع بعض بيكشفوا حالة شخص بالاسم.',
+      why: 'الرقم القومي + الحالة الصحية = بيانات صحية معرَّفة. دي أخطر تركيبة في أي مستشفى.'
+    },
+    bank: {
+      id: 'bank', name: 'بنك أو شركة تمويل', short: 'بنك',
+      weight: { national_id: 5, iban: 5, card: 5, mobile: 3, landline: 1, email: 2, address: 2,
+                commercial_register: 1, tax_card: 1, sensitive: 4 },
+      sensitive: ['رصيد','كشف حساب','قرض','تمويل','ضمان','محفظة','تحويل','قسط','فايدة','عمولة','تأمين'],
+      risk: 'في البنوك الرقم القومي + الحساب أو الرصيد = ملف مالي كامل لشخص.',
+      why: 'رقم الحساب أو البطاقة لوحده خطر؛ مع الرقم القومي أو اسم صاحبه بيبقى الملف كامل.'
+    },
+    law: {
+      id: 'law', name: 'مكتب محاماة', short: 'محاماة',
+      weight: { national_id: 4, mobile: 3, landline: 2, iban: 2, card: 1, email: 2, address: 4,
+                commercial_register: 2, tax_card: 2, sensitive: 4 },
+      sensitive: ['قضية','محكمة','حكم','استئناف','توكيل','نيابة','جلسة','مذكرة','متهم','جنح','جنايات','إيجار'],
+      risk: 'ملف القضية اسمه بيقول حاجة عن صاحبه. لما يخرج من المكتب، السر المهني هو اللي بيخرج.',
+      why: 'في المحاماة اسم القضية والطرفين حساسين زي الرقم القومي بالظبط.'
+    },
+    accounting: {
+      id: 'accounting', name: 'مكتب محاسبة', short: 'محاسبة',
+      weight: { national_id: 4, mobile: 2, landline: 1, iban: 4, card: 3, email: 2, address: 2,
+                commercial_register: 4, tax_card: 4, sensitive: 3 },
+      sensitive: ['إقرار','ضريبة','فاتورة','مراجعة','ميزانية','دفترية','ربح','خسارة','خصم','تسوية','مصلحة الضرائب'],
+      risk: 'في المحاسبة السجل التجاري والبطاقة الضريبية بيفتحوا ملف الشركة كله.',
+      why: 'بيانات العميل المالي + رقمه الضريبي = ملف ضريبي كامل. ده اللي بيتسرّب غالبًا في الإيميلات.'
+    },
+    school: {
+      id: 'school', name: 'مدرسة أو مركز تعليمي', short: 'مدرسة',
+      weight: { national_id: 4, mobile: 3, landline: 1, iban: 1, card: 1, email: 2, address: 3,
+                commercial_register: 1, tax_card: 1, sensitive: 4 },
+      sensitive: ['درجات','نتيجة','نتائج','غياب','ولي أمر','رسوب','امتحان','مجموع','تقييم'],
+      risk: 'درجات طالب مع اسمه أو رقم ولي أمره = بيانات طفل، ودي حساسة أكتر من بيانات الكبار.',
+      why: 'بيانات الطلبة والأطفال لازم أقل ناس تشوفها. رقم ولي الأمر + الدرجة = مشكلة.'
+    }
+  };
+
+  /* ---------- 9. قواعد الكلمات السياقية ---------- */
+  var CTX_RULES = [
+    { type: 'commercial_register',
+      words: ['سجل تجاري','السجل التجاري','رقم السجل','س.ت','س ت','سجل تجارى'],
+      label: 'سجل تجاري' },
+    { type: 'tax_card',
+      words: ['بطاقه ضريبيه','بطاقة ضريبية','البطاقة الضريبية','رقم ضريبي','الرقم الضريبي','ملف ضريبي','بطاقه ضريبيه','ض.ب','رقم الملف الضريبي'],
+      label: 'بطاقة ضريبية' }
+  ];
+  var ADDRESS_WORDS = ['شارع','ش ','عمارة','عماره','برج','الدور','دور ','شقة','شقه','ميدان','حي ','قسم ',
+                       'مدينة','فيلا','كمبوند','طريق','مدخل','بجوار','أمام','امام','الطابق','عقار','منزل'];
+
+  /* ---------- 10. قراءة السجلات ---------- */
+  var MONTHS = { 'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,
+                 'أغسطس':8,'اغسطس':8,'سبتمبر':9,'أكتوبر':10,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12 };
+
+  function toISO(y, m, d) {
+    y = +y; m = +m; d = +d;
+    if (y < 100) y += (y > 50 ? 1900 : 2000);
+    if (!validDate(y, m, d)) return null;
+    return y + '-' + pad(m) + '-' + pad(d);
+  }
+
+  function parseRecords(text, fileName) {
+    var lines = text.split(/\r?\n/);
+    var recs = [], cur = null, offset = 0;
+    // CSV؟
+    var first = (lines[0] || '');
+    var isCSV = /,|;|\t/.test(first) && /(date|تاريخ|time|وقت|sender|from|مرسل|name|اسم|message|نص|text|body)/i.test(first);
+    if (isCSV) {
+      var sep = first.indexOf('\t') >= 0 ? '\t' : (first.indexOf(';') >= 0 ? ';' : ',');
+      var head = splitCSVLine(first, sep).map(function (h) { return h.trim().toLowerCase(); });
+      var idxDate = head.findIndex(function (h) { return /date|تاريخ|time|وقت/.test(h); });
+      var idxFrom = head.findIndex(function (h) { return /sender|from|مرسل|name|اسم|موظف/.test(h); });
+      var idxBody = head.findIndex(function (h) { return /message|نص|text|body|content|محتوى|رسال/.test(h); });
+      if (idxBody < 0) idxBody = head.length - 1;
+      for (var li = 1; li < lines.length; li++) {
+        if (!lines[li].trim()) { offset += lines[li].length + 1; continue; }
+        var cells = splitCSVLine(lines[li], sep);
+        recs.push({
+          index: recs.length, start: offset, end: offset + lines[li].length,
+          raw: lines[li],
+          date: idxDate >= 0 ? parseAnyDate(cells[idxDate] || '') : null,
+          person: idxFrom >= 0 ? (cells[idxFrom] || '').trim() || null : null,
+          body: (cells[idxBody] || '').trim()
+        });
+        offset += lines[li].length + 1;
+      }
+      return { records: recs, format: 'csv' };
+    }
+
+    var WA1 = /^\[?\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[,\s]+(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:ص|م|AM|PM)?\s*\]?\s*[-–]?\s*([^:]{1,60}):\s?/i;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i], m, rec = null;
+      if ((m = line.match(WA1))) {
+        rec = {
+          index: recs.length, start: offset, end: offset + line.length, raw: line,
+          date: toISO(m[3], m[2], m[1]),
+          person: m[5].trim().replace(/^[\u200e\u200f]|[\u200e\u200f]$/g, '') || null,
+          body: line.slice(m[0].length)
+        };
+      } else {
+        var m2 = line.match(/^([^:\n]{2,40}):\s+(.+)$/);
+        var looksLikeName = m2 && !/@/.test(m2[1]) && m2[1].trim().split(' ').length <= 5;
+        if (looksLikeName) {
+          rec = {
+            index: recs.length, start: offset, end: offset + line.length, raw: line,
+            date: parseAnyDate(line), person: m2[1].trim(), body: m2[2]
+          };
+        } else if (cur && line.trim() && !/^[-=*_]{3,}$/.test(line.trim())) {
+          // تكملة رسالة متعددة السطور
+          cur.end = offset + line.length;
+          cur.body += '\n' + line;
+          cur.raw += '\n' + line;
+          offset += line.length + 1;
+          continue;
+        } else if (line.trim()) {
+          rec = {
+            index: recs.length, start: offset, end: offset + line.length, raw: line,
+            date: parseAnyDate(line), person: null, body: line
+          };
+        }
+      }
+      if (rec) { recs.push(rec); cur = rec; }
+      offset += line.length + 1;
+    }
+    return { records: recs, format: 'text' };
+  }
+
+  function splitCSVLine(line, sep) {
+    var out = [], cell = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (ch === '"') { if (q && line[i + 1] === '"') { cell += '"'; i++; } else q = !q; }
+      else if (ch === sep && !q) { out.push(cell); cell = ''; }
+      else cell += ch;
+    }
+    out.push(cell);
+    return out;
+  }
+
+  function parseAnyDate(s) {
+    if (!s) return null;
+    var t = asciiDigits(String(s)).trim();
+    var m = t.match(/(\d{1,4})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
+    if (m) {
+      if (m[1].length === 4) return toISO(m[1], m[2], m[3]);
+      return toISO(m[3], m[2], m[1]); // dd/mm/yyyy
+    }
+    var m3 = t.match(/(\d{1,2})\s+([\u0600-\u06FF]{3,})/);
+    if (m3 && MONTHS[m3[2]]) {
+      var y = t.match(/(\d{4})/);
+      return toISO(y ? y[1] : new Date().getFullYear(), MONTHS[m3[2]], m3[1]);
+    }
+    return null;
+  }
+
+  /* ---------- 11. القناع ---------- */
+  function maskValue(type, v) {
+    if (!v) return '';
+    var s = String(v);
+    if (type === 'national_id') return s.slice(0, 3) + '••••••••' + s.slice(-2);
+    if (type === 'mobile' || type === 'landline') return s.slice(0, 4) + '••••' + s.slice(-2);
+    if (type === 'card') return '•••• •••• •••• ' + s.slice(-4);
+    if (type === 'iban') return s.slice(0, 4) + '••••••••••' + s.slice(-4);
+    if (type === 'email') {
+      var at = s.indexOf('@');
+      if (at < 1) return s;
+      return s.slice(0, 2) + '•••' + s.slice(at);
+    }
+    if (type === 'address' || type === 'sensitive') return s.length > 42 ? s.slice(0, 42) + '…' : s;
+    if (s.length > 12) return s.slice(0, 8) + '…';
+    return s;
+  }
+
+  /* ---------- 12. التحليل ---------- */
+  function analyze(input) {
+    var files = input.files || [];
+    var sector = SECTORS[input.sector] ? input.sector : 'general';
+    var tpl = SECTORS[sector];
+    var hits = [], rejected = [], recordsAll = [];
+
+    files.forEach(function (file) {
+      var text = asciiDigits(String(file.text || ''));
+      var parsed = parseRecords(text, file.name);
+      parsed.records.forEach(function (r) { r.source = file.name; });
+      recordsAll = recordsAll.concat(parsed.records);
+      var recStart = parsed.records.map(function (r) { return r.start; });
+
+      function recordAt(pos) {
+        var lo = 0, hi = parsed.records.length - 1, found = null;
+        while (lo <= hi) {
+          var mid = (lo + hi) >> 1;
+          if (parsed.records[mid].start <= pos) { found = parsed.records[mid]; lo = mid + 1; }
+          else hi = mid - 1;
+        }
+        if (found && pos > found.end + 200) return null;
+        return found;
+      }
+
+      var claimed = [];
+      function isClaimed(a, b) {
+        for (var i = 0; i < claimed.length; i++) {
+          if (a < claimed[i][1] && b > claimed[i][0]) return true;
+        }
+        return false;
+      }
+      function push(type, value, a, b, extra) {
+        claimed.push([a, b]);
+        var rec = recordAt(a);
+        hits.push(Object.assign({
+          type: type, value: value, masked: maskValue(type, value),
+          start: a, end: b, source: file.name,
+          person: rec ? rec.person : null,
+          date: rec ? rec.date : null,
+          recordIndex: rec ? rec.index : null
+        }, extra || {}));
+      }
+
+      /* 12.1 IBAN */
+      var ibanRe = /EG[\s-]?\d{2}(?:[\s-]?[A-Za-z0-9]){25}/g, im;
+      while ((im = ibanRe.exec(text))) {
+        var ib = ibanMod97(im[0]);
+        if (!ib.valid && ib.reason === 'shape') continue;
+        push('iban', ib.clean, im.index, im.index + im[0].length,
+             { confidence: ib.valid ? 'full' : 'partial', note: ib.valid ? 'تحقق mod 97' : 'الشكل صح والتحقق فشل' });
+      }
+
+      /* 12.2 إيميلات */
+      var emRe = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g, em;
+      while ((em = emRe.exec(text))) {
+        if (isClaimed(em.index, em.index + em[0].length)) continue;
+        push('email', em[0], em.index, em.index + em[0].length, { confidence: 'full' });
+      }
+
+      /* 12.3 أرقام */
+      var numRe = /\d(?:[ \-\u2013\u2014\u00A0]*\d){5,}/g, nm;
+      while ((nm = numRe.exec(text))) {
+        var a = nm.index, b = a + nm[0].length;
+        if (isClaimed(a, b)) continue;
+        var digits = nm[0].replace(/\D/g, '');
+        if (digits.length < 7 || digits.length > 30) continue;
+        var rec2 = recordAt(a);
+
+        if (digits.length === 14) {
+          var nid = parseNID(digits);
+          if (nid.ok) {
+            push('national_id', digits, a, b, {
+              confidence: nid.level,
+              note: nid.level === 'full' ? 'كل الفحوصات عدّت' :
+                    ('البنية صح، رقم التحقق متوقع ' + nid.expected + ' والموجود ' + nid.actual),
+              meta: { birth: nid.birth, gov: nid.gov, gender: nid.gender }
+            });
+            continue;
+          }
+          if (nid.reason === 'century' || nid.reason === 'date' || nid.reason === 'governorate') {
+            rejected.push({ digits: digits, reason: nid.reason, source: file.name, pos: a });
+          }
+        }
+        var ph = classifyPhone(digits);
+        if (ph) {
+          push(ph.type, ph.value, a, b, { confidence: 'full', meta: ph.areaCode ? { area: ph.areaCode } : null });
+          continue;
+        }
+        if (/^\d{15}$|^\d{16}$|^\d{19}$/.test(digits) && luhn(digits)) {
+          push('card', digits, a, b, { confidence: 'full', note: 'تحقق Luhn' });
+          continue;
+        }
+      }
+
+      /* 12.4 سياق: سجل تجاري / بطاقة ضريبية */
+      var nrm = normalizeArabic(text);
+      CTX_RULES.forEach(function (rule) {
+        rule.words.forEach(function (w) {
+          var wn = normalizeArabic(w).text;
+          var from = 0, at;
+          while ((at = nrm.text.indexOf(wn, from)) >= 0) {
+            from = at + wn.length;
+            var origStart = nrm.map[at];
+            var windowEnd = Math.min(text.length, origStart + 90);
+            var tail = text.slice(origStart, windowEnd);
+            var dm = tail.match(/\d(?:[ \-\u2013]*\d){2,}/);
+            if (!dm) continue;
+            var va = origStart + dm.index, vb = va + dm[0].length;
+            if (isClaimed(va, vb)) continue;
+            push(rule.type, dm[0].replace(/\D/g, ''), va, vb, { confidence: 'context', note: 'من سياق الكلام' });
+          }
+        });
+      });
+
+      /* 12.5 عناوين */
+      ADDRESS_WORDS.forEach(function (w) {
+        var wn = normalizeArabic(w).text;
+        var from = 0, at;
+        while ((at = nrm.text.indexOf(wn, from)) >= 0) {
+          from = at + wn.length;
+          var origStart = nrm.map[at];
+          var recA = recordAt(origStart);
+          var lim = recA ? Math.min(recA.end, origStart + 80) : Math.min(text.length, origStart + 80);
+          var seg = text.slice(origStart, lim);
+          var cut = seg.search(/[\n,،.؛;]/);
+          var span = cut > 12 ? seg.slice(0, cut) : seg.slice(0, 60);
+          var va = origStart, vb = origStart + span.length;
+          if (isClaimed(va, vb)) continue;
+          if (!/\d/.test(span) && !/(شارع|ميدان|كمبوند|فيلا|برج|عمارة|عماره)/.test(span)) continue;
+          push('address', span.trim(), va, vb, { confidence: 'context', note: 'من سياق الكلام' });
+        }
+      });
+
+      /* 12.6 محتوى حساس (بالسجل، مش بالكلمة) */
+      var seenRec = {};
+      tpl.sensitive.forEach(function (w) {
+        var wn = normalizeArabic(w).text;
+        var from = 0, at;
+        while ((at = nrm.text.indexOf(wn, from)) >= 0) {
+          from = at + wn.length;
+          var origPos = nrm.map[at];
+          var rec3 = recordAt(origPos);
+          var key = rec3 ? ('r' + rec3.index) : ('p' + origPos);
+          if (seenRec[key]) { seenRec[key].terms.push(w); continue; }
+          var a2 = origPos, b2 = origPos + w.length;
+          claimed.push([a2, b2]);
+          seenRec[key] = { type: 'sensitive', value: w, masked: w, start: a2, end: b2,
+            source: file.name, person: rec3 ? rec3.person : null, date: rec3 ? rec3.date : null,
+            recordIndex: rec3 ? rec3.index : null, confidence: 'context', terms: [w] };
+          hits.push(seenRec[key]);
+        }
+      });
+    });
+
+    /* ---------- 13. التجميع ---------- */
+    function blank() { return { total: 0, full: 0, partial: 0, context: 0 }; }
+    var byType = {};
+    Object.keys(TYPES).forEach(function (t) { byType[t] = blank(); });
+    var byPerson = {}, byDay = {}, bySource = {}, typePerson = {};
+    var dayKeys = [];
+
+    hits.forEach(function (h) {
+      var b = byType[h.type] || (byType[h.type] = blank());
+      b.total++;
+      if (h.confidence === 'full') b.full++;
+      else if (h.confidence === 'partial') b.partial++;
+      else b.context++;
+
+      var pk = h.person || '__unknown__';
+      byPerson[pk] = byPerson[pk] || { total: 0, types: {} };
+      byPerson[pk].total++;
+      byPerson[pk].types[h.type] = (byPerson[pk].types[h.type] || 0) + 1;
+
+      if (h.type !== 'sensitive') {
+        typePerson[h.type] = typePerson[h.type] || {};
+        typePerson[h.type][pk] = (typePerson[h.type][pk] || 0) + 1;
+      }
+
+      var dk = h.date || '__unknown__';
+      byDay[dk] = (byDay[dk] || 0) + 1;
+      if (dk !== '__unknown__' && dayKeys.indexOf(dk) < 0) dayKeys.push(dk);
+
+      bySource[h.source] = (bySource[h.source] || 0) + 1;
+    });
+
+    var total = hits.length;
+    var identifiable = hits.filter(function (h) { return h.type !== 'sensitive'; }).length;
+
+    /* التقييم */
+    var score = 0;
+    hits.forEach(function (h) {
+      var w = tpl.weight[h.type] || 1;
+      score += w * (h.confidence === 'full' ? 1 : (h.confidence === 'partial' ? 0.7 : 0.6));
+    });
+    var level = score === 0 ? 'none' : score < 10 ? 'low' : score < 40 ? 'medium' : score < 120 ? 'high' : 'critical';
+
+    /* الترتيب */
+    hits.sort(function (x, y) {
+      var wx = tpl.weight[x.type] || 1, wy = tpl.weight[y.type] || 1;
+      if (wx !== wy) return wy - wx;
+      return x.start - y.start;
+    });
+
+    return {
+      sector: sector, sectorName: tpl.name,
+      files: files.map(function (f) { return f.name; }),
+      records: recordsAll.length,
+      hits: hits, rejected: rejected,
+      total: total, identifiable: identifiable,
+      byType: byType, byPerson: byPerson, byDay: byDay, bySource: bySource,
+      typePerson: typePerson,
+      days: dayKeys.sort(),
+      score: Math.round(score), level: level,
+      period: {
+        from: dayKeys.length ? dayKeys.slice().sort()[0] : null,
+        to: dayKeys.length ? dayKeys.slice().sort().slice(-1)[0] : null
+      },
+      unknownDate: byDay['__unknown__'] || 0,
+      unknownPerson: byPerson['__unknown__'] ? byPerson['__unknown__'].total : 0
+    };
+  }
+
+  return {
+    analyze: analyze, parseNID: parseNID, nidCheckDigit: nidCheckDigit,
+    ibanMod97: ibanMod97, luhn: luhn, asciiDigits: asciiDigits, maskValue: maskValue,
+    parseRecords: parseRecords, SECTORS: SECTORS, TYPES: TYPES, GOV: GOV,
+    classifyPhone: classifyPhone
+  };
+});

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بوابة الخصوصية — اعرف بياناتك بتخرج فين</title>
+<meta name="description" content="افحص ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها. الفحص بيحصل على جهازك، والملف مش بيتبعت لأي سيرفر.">
+<meta name="theme-color" content="#F7F7F5">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">بوابة الخصوصية</span>
+      <span class="badge">نسخة تجريبية</span>
+    </div>
+    <div class="privacy-pill">
+      <span class="dot" aria-hidden="true"></span>
+      بياناتك مش بتطلع من جهازك
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ الشاشة الأولى ============ -->
+  <section id="step-upload">
+    <div class="hero-intro">
+      <h1>اعرف بكام رقم وحاجة حساسة خرجت من جهازك الشهر ده</h1>
+      <p class="lede">
+        ارمي ملف أو محادثة هنا. هتطلعلك في دقيقة: كام رقم قومي، كام موبايل، كام حساب، وكام حاجة حساسة ظهرت،
+        ومين اللي بعتها، ويوم كام — مع المقطع اللي الرقم اتشاف فيه عشان تتأكد بنفسك.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label class="field-label">١. نوع الجهة</label>
+        <div class="chips" id="sector-chips" role="group" aria-label="نوع الجهة"></div>
+        <p class="hint" id="sector-hint"></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label">٢. الملف أو النص</label>
+        <div class="two">
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="اختار ملف">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+            </svg>
+            <strong>اختار ملف</strong>
+            <span>txt · csv · log · تصدير واتساب</span>
+            <input type="file" id="file-input" accept=".txt,.csv,.log,.tsv,.json,text/plain" multiple hidden>
+          </div>
+          <div class="paste">
+            <textarea id="paste-box" rows="5" placeholder="أو الصق النص هنا… (محادثة، إيميل، كشف، أي حاجة)"></textarea>
+          </div>
+        </div>
+        <div class="files" id="file-list" hidden></div>
+        <div class="samples">
+          <span>مش عندك ملف؟</span>
+          <button class="link-btn" data-sample="hospital">جرّب بعيّنة مستشفى</button>
+          <button class="link-btn" data-sample="bank">جرّب بعيّنة بنك</button>
+        </div>
+      </div>
+
+      <button class="cta" id="run" disabled>افحص دلوقتي</button>
+      <p class="fine">الفحص بيشتغل على جهازك. مفيش سيرفر بياخد الملف، ومفيش تخزين بعد ما تقفل الصفحة.</p>
+    </div>
+
+    <div class="strip">
+      <div><b>مفيش تسجيل</b><span>تفتح وتفحص على طول</span></div>
+      <div><b>مفيش موديل ذكاء اصطناعي</b><span>قواعد + تحقق حسابي للأرقام المصرية</span></div>
+      <div><b>مفيش تخزين</b><span>الملف بيتقرأ في المتصفح وخلاص</span></div>
+    </div>
+  </section>
+
+  <!-- ============ التقرير ============ -->
+  <section id="step-report" hidden>
+    <div class="report-head">
+      <button class="back" id="back">← فحص جديد</button>
+      <div class="report-meta" id="report-meta"></div>
+    </div>
+
+    <div class="score">
+      <div class="score-num" id="score-num">٠</div>
+      <div class="score-side">
+        <div class="score-label">عنصر حساس ظهر في الملف</div>
+        <div class="score-sub" id="score-sub"></div>
+        <div class="level" id="level"></div>
+      </div>
+    </div>
+
+    <div class="risk" id="risk-box"></div>
+
+    <h2 class="sec-h">إيه اللي ظهر بالظبط</h2>
+    <div class="types" id="type-table"></div>
+
+    <h2 class="sec-h">مين اللي بعت</h2>
+    <div class="people" id="people"></div>
+
+    <h2 class="sec-h">يوم بيوم</h2>
+    <div class="days" id="days"></div>
+
+    <h2 class="sec-h">اللي المفروض يحصل بدل كده</h2>
+    <div class="fixes" id="fixes"></div>
+
+    <h2 class="sec-h">الأدلة — كل حاجة بمقطعها</h2>
+    <div class="hits-head">
+      <span id="hits-count"></span>
+      <label class="toggle"><input type="checkbox" id="reveal"> إظهار الأرقام كاملة</label>
+    </div>
+    <div class="hits" id="hits"></div>
+
+    <div class="actions">
+      <button class="cta ghost" id="save-baseline">احفظ النتيجة للمقارنة</button>
+      <button class="cta ghost" id="print">طباعة / PDF</button>
+    </div>
+    <p class="fine" id="baseline-note"></p>
+
+    <div class="method">
+      <h2 class="sec-h">إزاي بنحسب — وحدودنا</h2>
+      <div id="method-body"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">
+  <span>بوابة الخصوصية — نسخة تجريبية</span>
+  <span>العداد هو الباب. التصحيح هو المنتج.</span>
+</footer>
+
+<script src="engine.js"></script>
+<script src="samples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
