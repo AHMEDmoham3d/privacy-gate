@@ -5,7 +5,7 @@
   var S = window.PG_SAMPLES || {};
   var BASELINE_KEY = 'pg.baseline.v1';
 
-  var state = { sector: 'hospital', files: [], result: null, reveal: false };
+  var state = { sector: 'hospital', files: [], result: null, reveal: false, sample: false };
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) {
@@ -46,6 +46,7 @@
   /* ---------- الملفات ---------- */
   function addFile(name, text) {
     state.files.push({ name: name, text: text });
+    state.sample = false;
     renderFiles();
     syncRun();
   }
@@ -159,7 +160,7 @@
 
     $('score-num').textContent = r.total;
     var periodTxt = r.period.from ? (fmtDate(r.period.from) + ' — ' + fmtDate(r.period.to)) : 'الفترة مش واضحة من الملف';
-    $('report-meta').innerHTML = esc(tpl.name) + ' · ' + esc(periodTxt) + ' · ' +
+    $('report-meta').innerHTML = (state.sample ? '<b>عيّنة وهمية</b> · ' : '') + esc(tpl.name) + ' · ' + esc(periodTxt) + ' · ' +
       r.files.map(function (f) { return '<bdi>' + esc(f) + '</bdi>'; }).join(' + ');
     var subParts = [r.records + ' رسالة/سطر اتقروا'];
     if (r.identifiable) subParts.push(r.identifiable + ' عنصر بيعرّف على شخص');
@@ -200,6 +201,22 @@
       return '<div class="prow"><span>' + esc(name) + '</span><span class="n">' + n + '</span>' +
              '<span class="pb"><span style="width:' + Math.round(n / pmax * 100) + '%"></span></span></div>';
     }).join('');
+
+    /* المصادر */
+    var srcs = Object.keys(r.bySource);
+    if (srcs.length > 1) {
+      var smax = Math.max.apply(null, srcs.map(function (s) { return r.bySource[s]; }));
+      $('sources-h').hidden = false;
+      $('sources').hidden = false;
+      $('sources').innerHTML = srcs.sort(function (x, y) { return r.bySource[y] - r.bySource[x]; }).map(function (s) {
+        var n = r.bySource[s];
+        return '<div class="prow"><span><bdi>' + esc(s) + '</bdi></span><span class="n">' + n + '</span>' +
+               '<span class="pb"><span style="width:' + Math.round(n / smax * 100) + '%"></span></span></div>';
+      }).join('');
+    } else {
+      $('sources-h').hidden = true;
+      $('sources').hidden = true;
+    }
 
     /* الأيام */
     var days = r.days.slice();
@@ -338,6 +355,7 @@
         var s = S[key];
         if (!s) return;
         state.files = [{ name: s.name, text: s.text }];
+        state.sample = true;
         state.sector = s.sector;
         renderSectors();
         renderFiles();
