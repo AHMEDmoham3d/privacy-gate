@@ -282,3 +282,4 @@ textarea{resize:vertical;min-height:110px;line-height:1.7}
 .empty.big { font-size: 16px; font-weight: 700; }
 .ans-points.dim q { color: #6b655c; }
 .ans-points.dim li { background: #FBFAF7; border-style: dashed; }
+#k-body .counters { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }

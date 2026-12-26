@@ -961,14 +961,14 @@
         '<p class="fine">أسئلة اترد عليها غلط أو ناقص، والفريق صحّحها — ده اللي بيبني المعرفة الحقيقية.</p>' +
         (p.learning.mostCorrected.length ? p.learning.mostCorrected.map(function (c) {
           return '<div class="learn-row"><b>' + esc(c.question) + '</b>' +
-            '<span class="lmeta">' + c.n + ' تصحيح · آخر مرة ' + esc(fmtWhen(c.lastAt)) + (c.by ? ' · ' + esc(c.by) : '') + '</span>' +
+            '<span class="lmeta">' + c.n + ' تصحيح' + (c.times > 1 ? ' · اتسأل ' + c.times + ' مرة' : '') + ' · آخر مرة ' + esc(fmtWhen(c.lastAt)) + (c.by ? ' · ' + esc(c.by) : '') + '</span>' +
             (c.lastFix ? '<span class="lfix">آخر تصحيح: ' + esc(c.lastFix) + '</span>' : '') + '</div>';
         }).join('') : '<p class="empty">لسه مفيش تصحيحات. لما حد يصحح إجابة، هتظهر هنا.</p>') + '</div>' +
 
       '<div class="panel"><h2>اللي لسه بيتغلط</h2>' +
         '<p class="fine">أسئلة محدش لقى لها إجابة في المستندات، أو الفريق رفض الإجابة — دي قايمة الشغل اللي ناقص.</p>' +
         (p.learning.stillWrong.length ? p.learning.stillWrong.map(function (w) {
-          return '<div class="learn-row"><b>' + esc(w.question) + '</b><span class="lmeta">' + esc(w.why) + ' · ' + esc(fmtWhen(w.at)) + '</span></div>';
+          return '<div class="learn-row"><b>' + esc(w.question) + '</b><span class="lmeta">' + esc(w.why) + (w.times > 1 ? ' · اتسأل ' + w.times + ' مرة' : '') + ' · ' + esc(fmtWhen(w.at)) + '</span></div>';
         }).join('') : '<p class="empty">مفيش أسئلة معلقة.</p>') + '</div>' +
 
       '<div class="panel"><h2>البروفايلات</h2>' +
