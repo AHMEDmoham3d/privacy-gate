@@ -1037,23 +1037,6 @@
     });
   }
 
-  async function doAsk() {
-    var q = $('q-box').value.trim();
-    if (q.length < 2) return;
-    var btn = $('ask-btn');
-    btn.disabled = true; btn.textContent = 'بندور…';
-    $('answer').innerHTML = '<div class="panel"><p class="fine">بندور في مقاطع مستندات المكتب…</p></div>';
-    try {
-      var d = await API.ask({ q: q, actorId: state.actorId });
-      renderAnswer(d);
-      loadDocs();
-    } catch (e) {
-      $('answer').innerHTML = '<div class="panel"><p class="empty">' + esc(e.message) + '</p></div>';
-    } finally {
-      btn.disabled = false; btn.textContent = 'اسأل';
-    }
-  }
-
   /* ==================== امتلك ذكائك: البروفايل ==================== */
   var kView = 'people';
 
