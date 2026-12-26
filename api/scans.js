@@ -1,4 +1,6 @@
 import { authed, getUser, getLog, saveLog, json } from '../lib/store.js';
+import { getTeam, actorFrom } from '../lib/team.js';
+import { addEvents, makeEvent } from '../lib/events.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 const MAX = 500;
@@ -56,6 +58,19 @@ export default async function handler(req, res) {
       log.scans.unshift(scan);
       if (log.scans.length > MAX) log.scans = log.scans.slice(0, MAX);
       await saveLog(uid, log);
+      /* نفس الفحص بيتسجل كحدث في طبقة التسجيل كمان (امتلك ذكائك). */
+      try {
+        const team = await getTeam(uid);
+        const actor = actorFrom(user, team, b.actorId);
+        await addEvents(uid, [makeEvent(user, actor, {
+          type: 'scan',
+          what: scan.label || 'فحص ملف',
+          before: 'قبل الفحص',
+          after: scan.total + ' عنصر في ' + scan.chars + ' حرف',
+          ref: { scanId: scan.id },
+          meta: { byType: byType, sector: scan.sector, sourceKind: scan.sourceKind }
+        })]);
+      } catch (e) { /* الفحص نفسه نجح — التسجيل في الأحداث مايفشلش العملية */ }
       return json(res, 200, { scan: scan, totals: totals(log.scans) });
     }
     return json(res, 405, { error: 'method' });

@@ -85,6 +85,10 @@
       <span>بوابة الخصوصية</span>
     </div>
     <div class="bar-side">
+      <label class="actor-sel" title="مين اللي شغال دلوقتي — كل حدث بيتسجل باسمه ودوره">
+        <span>بتشتغل باسم</span>
+        <select id="actor"></select>
+      </label>
       <span class="pill" id="who"></span>
       <button class="icon-btn" id="logout" title="خروج" aria-label="خروج">خروج</button>
     </div>
@@ -92,6 +96,8 @@
 
   <nav class="tabs" role="tablist">
     <button class="tab on" data-tab="scan" role="tab">فحص</button>
+    <button class="tab" data-tab="space" role="tab">المساحة</button>
+    <button class="tab" data-tab="knowledge" role="tab">المعرفة</button>
     <button class="tab" data-tab="log" role="tab">السجل</button>
     <button class="tab" data-tab="account" role="tab">الحساب</button>
   </nav>
@@ -146,6 +152,46 @@
       <div id="report" hidden></div>
     </section>
 
+    <!-- ---------- المساحة ---------- -->
+    <section id="tab-space" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>المساحة — اسأل مستندات مكتبك</h2>
+            <p class="fine" id="space-totals">بنجيب المستندات…</p>
+          </div>
+          <button class="btn ghost sm" id="doc-pick">ارفع مستند</button>
+        </div>
+
+        <div class="warn" role="note">
+          <b>المستندات بتتخزن على سيرفرات بره مصر.</b>
+          <span>مفيش استضافة داخل مصر في النسخة المجانية — Vercel بتخزن الملفات في أمريكا. يعني بيانات عملاء أو مرضى بتخرج من مصر، وده <b>التزام قانوني</b> مش تفصيل تقني: قانون حماية البيانات الشخصية ١٥١ لسنة ٢٠٢٠ ولائحته ٨١٦ لسنة ٢٠٢٥ بيربطوا النقل بره مصر بترخيص، وبيانات المرضى أشد. <b>متحطش بيانات مرضى حقيقية هنا</b> لحد ما صاحب المنتج يقرر مكان المعالج.</span>
+        </div>
+
+        <div class="drop sm" id="doc-drop" tabindex="0" role="button" aria-label="ارفع مستند">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <strong>ارفع مستند أو ارميه هنا</strong>
+          <span>txt · csv · md · json · xlsx · docx (حتى ٤ م.ب للملف)</span>
+          <input type="file" id="doc-input" accept=".txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx" multiple hidden>
+        </div>
+        <p class="msg" id="upload-note"></p>
+
+        <div class="docs" id="docs-list"></div>
+
+        <h2 class="sec-h">سؤالك</h2>
+        <textarea id="q-box" rows="2" placeholder="مثال: كام يوم الإخطار قبل الإخلاء؟ / إيه مواعيد العمل؟"></textarea>
+        <button class="btn primary" id="ask-btn" disabled>اسأل</button>
+        <p class="fine">الإجابة بتتجمّع من جمل مستنداتك نفسها — مفيش موديل في النسخة دي. سؤالك والإجابة بيتسجلوا في طبقة التسجيل باسم الشخص اللي مختار فوق.</p>
+        <div id="answer"></div>
+      </div>
+    </section>
+
+    <!-- ---------- المعرفة ---------- -->
+    <section id="tab-knowledge" hidden>
+      <div id="k-body"><p class="fine">بنحسب البروفايل…</p></div>
+    </section>
     <!-- ---------- السجل ---------- -->
     <section id="tab-log" hidden>
       <div class="panel">

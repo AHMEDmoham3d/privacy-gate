@@ -6,7 +6,8 @@
   var S = window.PG_SAMPLES || {};
   var TOKEN_KEY = 'pg.token';
 
-  var state = { token: null, user: null, sector: 'general', files: [], result: null, reveal: false, sample: false, logging: false };
+  var state = { token: null, user: null, sector: 'general', files: [], result: null, reveal: false, sample: false, logging: false,
+    docs: [], team: [], roles: null, owner: null, actorId: localStorage.getItem('pg.actor') || 'owner', profile: null, lastAnswer: null };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -56,7 +57,16 @@
     me() { return API.call('/api/me'); },
     patchMe(b) { return API.call('/api/me', { method: 'PATCH', body: b }); },
     scans() { return API.call('/api/scans'); },
-    addScan(b) { return API.call('/api/scans', { method: 'POST', body: b }); }
+    addScan(b) { return API.call('/api/scans', { method: 'POST', body: b }); },
+    docs() { return API.call('/api/docs'); },
+    addDoc(b) { return API.call('/api/docs', { method: 'POST', body: b }); },
+    delDoc(id) { return API.call('/api/docs?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
+    ask(b) { return API.call('/api/ask', { method: 'POST', body: b }); },
+    correct(b) { return API.call('/api/correct', { method: 'POST', body: b }); },
+    team() { return API.call('/api/team'); },
+    addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
+    delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
+    profile() { return API.call('/api/profile'); }
   };
 
   /* ==================== القطاعات ==================== */
@@ -96,6 +106,8 @@
     renderScanHeader();
     renderAccount();
     loadLog();
+    loadTeam();
+    loadDocs();
   }
 
   function initAuth() {
@@ -158,16 +170,26 @@
   }
 
   /* ==================== التابات ==================== */
+  var TAB_KEYS = ['scan', 'space', 'knowledge', 'log', 'account'];
+  function showTab(t) {
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
+      x.classList.toggle('on', x.getAttribute('data-tab') === t);
+    });
+    TAB_KEYS.forEach(function (k) { var el = $('tab-' + k); if (el) el.hidden = k !== t; });
+    if (t === 'log') loadLog();
+    if (t === 'account') renderAccount();
+    if (t === 'space') loadDocs();
+    if (t === 'knowledge') loadKnowledge();
+  }
+
   function initTabs() {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
-      b.addEventListener('click', function () {
-        Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
-        var t = b.getAttribute('data-tab');
-        ['scan', 'log', 'account'].forEach(function (k) { $('tab-' + k).hidden = k !== t; });
-        if (t === 'log') loadLog();
-        if (t === 'account') renderAccount();
-      });
+      b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+    });
+    var act = $('actor');
+    if (act) act.addEventListener('change', function () {
+      state.actorId = act.value;
+      localStorage.setItem('pg.actor', act.value);
     });
     $('logout').addEventListener('click', function () {
       localStorage.removeItem(TOKEN_KEY);
@@ -264,13 +286,7 @@
     $('paste-box').addEventListener('input', syncRun);
     $('run').addEventListener('click', run);
 
-    $('change-sector').addEventListener('click', function () {
-      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
-        x.classList.toggle('on', x.getAttribute('data-tab') === 'account');
-      });
-      ['scan', 'log', 'account'].forEach(function (k) { $('tab-' + k).hidden = k !== 'account'; });
-      renderAccount();
-    });
+    $('change-sector').addEventListener('click', function () { showTab('account'); });
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-sample]'), function (b) {
       b.addEventListener('click', function () {
@@ -638,6 +654,440 @@
     });
   }
 
+  /* ==================== المساحة: اسأل مستندات المكتب ==================== */
+  var DOC_ACCEPT = '.txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx';
+
+  function toBase64(buf) {
+    var bytes = new Uint8Array(buf), bin = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function loadDocs() {
+    try {
+      var d = await API.docs();
+      state.docs = d.docs;
+      renderDocs(d.totals);
+    } catch (e) {
+      $('docs-list').innerHTML = '<p class="empty">مقدرتش أجيب المستندات (' + esc(e.message) + ')</p>';
+    }
+  }
+
+  function renderDocs(t) {
+    var box = $('docs-list');
+    if (!box) return;
+    if (t) {
+      $('space-totals').textContent = t.docs + ' مستند · ' + t.chars.toLocaleString('en-US') + ' حرف · ' + t.chunks + ' مقطع مفهرس';
+    }
+    if (!state.docs.length) {
+      box.innerHTML = '<p class="empty">مفيش مستندات لسه. ارفع أول مستند — نص أو CSV أو Excel أو Word.</p>';
+      return;
+    }
+    box.innerHTML = state.docs.map(function (d) {
+      return '<div class="doc-row">' +
+        '<span class="doc-name"><bdi>' + esc(d.name) + '</bdi></span>' +
+        '<span class="doc-meta">' + d.chars.toLocaleString('en-US') + ' حرف · ' + d.chunks + ' مقطع · ' + esc(fmtDate(d.addedAt)) + (d.addedBy ? ' · ' + esc(d.addedBy) : '') + '</span>' +
+        '<button class="icon-btn del" data-doc="' + esc(d.id) + '" title="مسح المستند">مسح</button>' +
+        '</div>';
+    }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-doc]'), function (b) {
+      b.addEventListener('click', async function () {
+        var id = b.getAttribute('data-doc');
+        if (!confirm('هيتشال المستند من مساحة المكتب، وكل مقاطعه هتخرج من البحث. متأكد؟')) return;
+        b.disabled = true;
+        try {
+          await API.delDoc(id);
+          await loadDocs();
+        } catch (e) { alert(e.message); b.disabled = false; }
+      });
+    });
+  }
+
+  async function uploadOne(file) {
+    var name = file.name || 'مستند';
+    if (/\.(pdf|doc|xls|zip|rar|pptx|ppt)$/i.test(name)) {
+      throw new Error('"' + name + '" مش مدعوم. المدعوم: txt · csv · md · json · xlsx · docx. لو PDF: افتحه وانسخ النص في ملف txt.');
+    }
+    if (file.size > 4 * 1024 * 1024) throw new Error('"' + name + '" أكبر من ٤ م.ب — قسّمه.');
+    if (/\.docx$/i.test(name)) {
+      var buf = await file.arrayBuffer();
+      return API.addDoc({ name: name, b64: toBase64(buf), actorId: state.actorId });
+    }
+    var text;
+    if (/\.xlsx$/i.test(name)) {
+      var b2 = await file.arrayBuffer();
+      var res = await window.PGXlsx.toCsv(b2);
+      text = res.csv;
+    } else {
+      var b3 = await file.arrayBuffer();
+      text = decodeText(b3);
+    }
+    return API.addDoc({ name: name, text: text, kind: 'text', actorId: state.actorId });
+  }
+
+  async function handleDocsUpload(files) {
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    var note = $('upload-note');
+    for (var i = 0; i < list.length; i++) {
+      note.textContent = 'بنرفع "' + list[i].name + '" (' + (i + 1) + ' من ' + list.length + ')…';
+      try {
+        var r = await uploadOne(list[i]);
+        note.textContent = 'اترفع "' + r.doc.name + '" — ' + r.doc.chunks + ' مقطع. اتسجل في طبقة التسجيل كحدث.';
+      } catch (e) {
+        note.textContent = 'فشل "' + list[i].name + '": ' + e.message;
+      }
+    }
+    await loadDocs();
+  }
+
+  function renderAnswer(d) {
+    var box = $('answer');
+    if (!box) return;
+    if (d.error === 'nodocs') {
+      box.innerHTML = '<div class="panel ans"><p class="empty">' + esc(d.message || 'مفيش مستندات.') + '</p></div>';
+      return;
+    }
+    var confTxt = { high: 'قوية', medium: 'متوسطة', low: 'ضعيفة', none: 'مفيش' }[d.confidence] || d.confidence;
+    var confCls = d.confidence === 'high' ? 'good' : (d.confidence === 'medium' ? 'mid' : 'bad');
+
+    var head = '<div class="ans-head">' +
+      '<div class="ans-badge">الإجابة دي مبنية من مستنداتك، مش من موديل</div>' +
+      '<div class="ans-conf ' + confCls + '">قوة المطابقة: ' + esc(confTxt) + ' · تغطية ' + (d.coverage || 0) + '%</div>' +
+      '</div>' +
+      '<p class="fine">مفيش موديل ذكاء اصطناعي في النسخة دي. الجمل اللي تحت مأخوذة من مستنداتك زي ما هي، وكل جملة جنبها المستند والمقطع اللي جت منه.</p>';
+
+    var body;
+    if (d.noMatch) {
+      body = '<p class="empty big">مفيش في مستنداتك حاجة بتجاوب على السؤال ده.</p>' +
+        '<p class="fine">أقرب حاجة لقيتها معروضة تحت كمصادر — لو مش هي المقصودة، ارفع المستند اللي فيه الإجابة أو اكتب السؤال بصيغة تانية.</p>';
+    } else {
+      body = '<ol class="ans-points">' + d.points.map(function (p) {
+        return '<li><q>' + esc(p.text) + '</q>' +
+          '<span class="src-chip"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span></li>';
+      }).join('') + '</ol>' +
+        (d.confidence === 'low' ? '<p class="warn-line">المطابقة ضعيفة — دي أقرب جمل في المستندات، مش أكيد إنها بتجاوب على سؤالك بالظبط.</p>' : '');
+    }
+
+    var srcs = (d.sources || []).map(function (s) {
+      return '<div class="src">' +
+        '<div class="src-top"><b><bdi>' + esc(s.docName) + '</bdi></b><span>مقطع ' + (s.chunk + 1) + ' · درجة ' + s.score + '</span></div>' +
+        '<div class="src-body">' + esc(s.snippet) + (s.snippet.length >= 400 ? '…' : '') + '</div>' +
+        '</div>';
+    }).join('') || '<p class="fine">مفيش مقاطع قريبة.</p>';
+
+    box.innerHTML = '<div class="panel ans">' + head + body +
+      '<h2 class="sec-h">المصادر — كل مقطع والدرجة اللي جابها</h2>' +
+      '<p class="fine">اتفحص ' + (d.scanned ? d.scanned.chunks : 0) + ' مقطع في مستندات المكتب. الكلمات اللي بحثت بيها: ' + esc((d.scanned && d.scanned.terms || []).join(' · ') || '—') + '</p>' +
+      '<div class="srcs">' + srcs + '</div>' +
+      '<h2 class="sec-h">الإجابة دي صح؟</h2>' +
+      '<div class="fb" id="fb">' +
+        '<button class="btn ghost sm" id="fb-wrong">ناقصة أو غلط — اكتب الصح</button>' +
+        '<button class="btn ghost sm" id="fb-reject">مش مفيد</button>' +
+        '<span class="fine" id="fb-note"></span>' +
+      '</div>' +
+      '<div id="fb-form" hidden>' +
+        '<label class="lbl">التصحيح (بيتسجل باسمك في طبقة التسجيل، وبيتخزن في سجل مكتبك) — حطيته ٥٠٠ حرف' +
+          '<textarea id="fb-text" rows="2" placeholder="مثال: الإخطار ٦٠ يوم، والتأمين ١٦ ألف."></textarea></label>' +
+        '<button class="btn primary sm" id="fb-send">سجّل التصحيح</button>' +
+      '</div>' +
+      '</div>';
+
+    $('fb-wrong').addEventListener('click', function () { $('fb-form').hidden = false; $('fb-text').focus(); });
+    $('fb-reject').addEventListener('click', function () { sendFeedback('rejection'); });
+    $('fb-send').addEventListener('click', function () {
+      var t = $('fb-text').value.trim();
+      if (t.length < 2) { $('fb-note').textContent = 'اكتب التصحيح الأول.'; return; }
+      sendFeedback('correction', t);
+    });
+    state.lastAnswer = d;
+  }
+
+  async function sendFeedback(kind, text) {
+    var d = state.lastAnswer;
+    if (!d) return;
+    var note = $('fb-note');
+    note.textContent = 'بنسجل…';
+    try {
+      await API.correct({ questionId: d.questionId, answerId: d.answerId, kind: kind, text: text || '', actorId: state.actorId });
+      note.textContent = kind === 'correction' ? 'اتسجل التصحيح في طبقة التسجيل — البروفايل هيتحدّث.' : 'اتسجل الرفض — السؤال هيظهر في «اللي لسه بيتغلط».';
+      $('fb-form').hidden = true;
+      $('fb-wrong').disabled = true; $('fb-reject').disabled = true;
+    } catch (e) {
+      note.textContent = 'مقدرتش أسجل: ' + e.message;
+    }
+  }
+
+  function initSpace() {
+    var input = $('doc-input');
+    $('doc-pick').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function (e) { handleDocsUpload(e.target.files); e.target.value = ''; });
+    var drop = $('doc-drop');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('hot'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('hot'); });
+    });
+    drop.addEventListener('drop', function (e) { if (e.dataTransfer) handleDocsUpload(e.dataTransfer.files); });
+
+    $('q-box').addEventListener('input', function () {
+      $('ask-btn').disabled = $('q-box').value.trim().length < 2;
+    });
+    $('q-box').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doAsk(); }
+    });
+    $('ask-btn').addEventListener('click', doAsk);
+  }
+
+  async function doAsk() {
+    var q = $('q-box').value.trim();
+    if (q.length < 2) return;
+    var btn = $('ask-btn');
+    btn.disabled = true; btn.textContent = 'بندور…';
+    $('answer').innerHTML = '<div class="panel"><p class="fine">بندور في مقاطع مستندات المكتب…</p></div>';
+    try {
+      var d = await API.ask({ q: q, actorId: state.actorId });
+      renderAnswer(d);
+      loadDocs();
+    } catch (e) {
+      $('answer').innerHTML = '<div class="panel"><p class="empty">' + esc(e.message) + '</p></div>';
+    } finally {
+      btn.disabled = false; btn.textContent = 'اسأل';
+    }
+  }
+
+  /* ==================== امتلك ذكائك: البروفايل ==================== */
+  var kView = 'people';
+
+  async function loadKnowledge() {
+    $('k-body').innerHTML = '<p class="fine">بنحسب البروفايل من الأحداث…</p>';
+    try {
+      var d = await API.profile();
+      state.profile = d.profile;
+      state.team = d.members;
+      state.roles = d.roles;
+      renderKnowledge(d.profile, d.members);
+      renderActor();
+    } catch (e) {
+      $('k-body').innerHTML = '<p class="empty">مقدرتش أجيب البروفايل (' + esc(e.message) + ')</p>';
+    }
+  }
+
+  function barList(items, labelKey) {
+    if (!items.length) return '<p class="empty">لسه مفيش بيانات كفاية.</p>';
+    var max = Math.max.apply(null, items.map(function (x) { return x.n; }).concat([1]));
+    return '<div class="barlist">' + items.map(function (x) {
+      return '<div class="barrow"><span class="bt">' + esc(x[labelKey] || x.term) + '</span>' +
+        '<span class="bb"><span style="width:' + Math.round(x.n / max * 100) + '%"></span></span>' +
+        '<span class="bn">' + x.n + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderKnowledge(p, members) {
+    var o = p.office;
+    var counters = [
+      ['أحداث مسجلة', o.events],
+      ['أسئلة', o.questions],
+      ['تصحيحات', o.corrections],
+      ['نسبة التصحيح', o.correctionRate + '%'],
+      ['مستندات', o.docs],
+      ['فحوصات', o.scans]
+    ].map(function (c) {
+      return '<div class="counter"><div class="n">' + esc(c[1]) + '</div><div class="t">' + esc(c[0]) + '</div></div>';
+    }).join('');
+
+    var people = p.people.map(function (x) {
+      return '<div class="prof-card">' +
+        '<div class="pc-top"><b>' + esc(x.name) + '</b><span class="tag">' + esc(x.roleLabel || x.role) + '</span></div>' +
+        '<div class="pc-grid">' +
+          '<span><b>' + x.events + '</b> حدث</span>' +
+          '<span><b>' + x.questions + '</b> سؤال</span>' +
+          '<span><b>' + x.corrections + '</b> تصحيح</span>' +
+          '<span><b>' + x.uploads + '</b> مستند</span>' +
+          '<span><b>' + x.scans + '</b> فحص</span>' +
+          '<span>' + (x.lastAt ? esc(fmtWhen(x.lastAt)) : 'لسه مفيش نشاط') + '</span>' +
+        '</div></div>';
+    }).join('') || '<p class="empty">مفيش أشخاص لسه.</p>';
+
+    var officeRows = [
+      ['المكتب', o.name],
+      ['القطاع', E.SECTORS[o.sector] ? E.SECTORS[o.sector].name : o.sector],
+      ['أفراد المكتب', o.members],
+      ['مستندات مفهرسة', o.docs + ' · ' + o.chars.toLocaleString('en-US') + ' حرف · ' + o.chunks + ' مقطع'],
+      ['أحداث', o.events + ' (أسئلة ' + o.questions + ' · تصحيحات ' + o.corrections + ' · رفض ' + o.rejections + ' · فحوصات ' + o.scans + ')'],
+      ['نسبة الإجابات اللي اتصححت', o.correctionRate + '%'],
+      ['أول حدث', o.firstAt ? fmtWhen(o.firstAt) : '—'],
+      ['آخر حدث', o.lastAt ? fmtWhen(o.lastAt) : '—']
+    ].map(function (r) { return '<div class="row"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>'; }).join('');
+
+    var sectorRows = [
+      ['القطاع', E.SECTORS[p.sector.sector] ? E.SECTORS[p.sector.sector].name : p.sector.sector],
+      ['أحداث من مكتبك', p.sector.events],
+      ['أسئلة', p.sector.questions],
+      ['تصحيحات', p.sector.corrections],
+      ['أكتر المواضيع', p.sector.topTerms.map(function (t) { return t.term + ' (' + t.n + ')'; }).join(' · ') || '—'],
+      ['النطاق', p.sector.scope]
+    ].map(function (r) { return '<div class="row"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>'; }).join('');
+
+    var bodyHtml = '';
+    if (kView === 'people') bodyHtml = '<div class="profs">' + people + '</div>';
+    else if (kView === 'office') bodyHtml = '<div class="rows">' + officeRows + '</div>';
+    else bodyHtml = '<div class="rows">' + sectorRows + '</div>';
+
+    var teamRows = '<div class="doc-row"><span class="doc-name">' + esc((p.office && p.office.name) || '') + '</span><span class="doc-meta">صاحب المكتب</span></div>' +
+      (members || []).map(function (m) {
+        return '<div class="doc-row"><span class="doc-name">' + esc(m.name) + '</span>' +
+          '<span class="doc-meta">' + esc((state.roles && state.roles[m.role]) || m.role) + '</span>' +
+          '<button class="icon-btn del" data-member="' + esc(m.id) + '">شيل</button></div>';
+      }).join('');
+
+    $('k-body').innerHTML =
+      '<div class="panel"><div class="counters">' + counters + '</div>' +
+        '<p class="fine">كل رقم هنا محسوب من الأحداث المسجلة في مكتبك انت. مفيش رقم متخمن ومفيش شخصية متخيلة.</p></div>' +
+
+      '<div class="panel"><h2>أكتر اللي بيتسأل عنه</h2>' +
+        '<p class="fine">من كلمات أسئلة الفريق نفسها، بعد شيل كلمات الوصل.</p>' +
+        barList(p.learning.mostAsked, 'term') + '</div>' +
+
+      '<div class="panel"><h2>أكتر اللي بيتصحح</h2>' +
+        '<p class="fine">أسئلة اترد عليها غلط أو ناقص، والفريق صحّحها — ده اللي بيبني المعرفة الحقيقية.</p>' +
+        (p.learning.mostCorrected.length ? p.learning.mostCorrected.map(function (c) {
+          return '<div class="learn-row"><b>' + esc(c.question) + '</b>' +
+            '<span class="lmeta">' + c.n + ' تصحيح · آخر مرة ' + esc(fmtWhen(c.lastAt)) + (c.by ? ' · ' + esc(c.by) : '') + '</span>' +
+            (c.lastFix ? '<span class="lfix">آخر تصحيح: ' + esc(c.lastFix) + '</span>' : '') + '</div>';
+        }).join('') : '<p class="empty">لسه مفيش تصحيحات. لما حد يصحح إجابة، هتظهر هنا.</p>') + '</div>' +
+
+      '<div class="panel"><h2>اللي لسه بيتغلط</h2>' +
+        '<p class="fine">أسئلة محدش لقى لها إجابة في المستندات، أو الفريق رفض الإجابة — دي قايمة الشغل اللي ناقص.</p>' +
+        (p.learning.stillWrong.length ? p.learning.stillWrong.map(function (w) {
+          return '<div class="learn-row"><b>' + esc(w.question) + '</b><span class="lmeta">' + esc(w.why) + ' · ' + esc(fmtWhen(w.at)) + '</span></div>';
+        }).join('') : '<p class="empty">مفيش أسئلة معلقة.</p>') + '</div>' +
+
+      '<div class="panel"><h2>البروفايلات</h2>' +
+        '<div class="seg" id="k-seg">' +
+          '<button class="seg-btn' + (kView === 'people' ? ' on' : '') + '" data-kview="people">الشخص</button>' +
+          '<button class="seg-btn' + (kView === 'office' ? ' on' : '') + '" data-kview="office">المكتب</button>' +
+          '<button class="seg-btn' + (kView === 'sector' ? ' on' : '') + '" data-kview="sector">القطاع</button>' +
+        '</div>' + bodyHtml +
+        '<p class="fine">القطاع محسوب من أحداث مكتبك انت بس — مفيش خلط بين مكاتب، ومفيش مكتب بيشوف داتا مكتب تاني.</p></div>' +
+
+      '<div class="panel"><h2>فريق المكتب</h2>' +
+        '<p class="fine">كل حدث بيتسجل باسم الشخص ودوره. اللي بتختاره فوق في «بتشتغل باسم» هو اللي بيتحسب عليه السؤال والتصحيح.</p>' +
+        '<div class="docs" id="team-list">' + teamRows + '</div>' +
+        '<div class="two">' +
+          '<label class="lbl">اسم الشخص<input type="text" id="m-name" maxlength="60" placeholder="مثال: سارة"></label>' +
+          '<label class="lbl">الدور<select id="m-role"></select></label>' +
+        '</div>' +
+        '<button class="btn ghost sm" id="m-add">ضيف للفريق</button>' +
+        '<p class="msg" id="m-msg"></p></div>' +
+
+      '<div class="panel"><h2>تصدير المعرفة</h2>' +
+        '<p class="fine">«المكتب بيملك معرفته» معناها إنه يقدر يصدّرها. التصدير فيه كل حدث، وكل بروفايل، وقايمة المستندات — من غير نص المستندات نفسها.</p>' +
+        '<div class="actions">' +
+          '<button class="btn primary sm" id="exp-json">نزّل JSON</button>' +
+          '<button class="btn ghost sm" id="exp-csv">نزّل CSV</button>' +
+        '</div>' +
+        '<pre class="csv-pre" id="exp-preview">بنجهز المعاينة…</pre>' +
+        '<p class="fine" id="exp-note"></p></div>';
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-kview]'), function (b) {
+      b.addEventListener('click', function () {
+        kView = b.getAttribute('data-kview');
+        renderKnowledge(state.profile, state.team);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-member]'), function (b) {
+      b.addEventListener('click', async function () {
+        if (!confirm('هيتشال من الفريق. الأحداث القديمة بتفضل باسمه.')) return;
+        b.disabled = true;
+        try { await API.delMember(b.getAttribute('data-member')); await loadKnowledge(); }
+        catch (e) { alert(e.message); b.disabled = false; }
+      });
+    });
+
+    var roleSel = $('m-role');
+    roleSel.innerHTML = Object.keys(state.roles || {}).filter(function (r) { return r !== 'owner'; })
+      .map(function (r) { return '<option value="' + r + '">' + esc(state.roles[r]) + '</option>'; }).join('');
+    $('m-add').addEventListener('click', async function () {
+      var n = $('m-name').value.trim();
+      if (n.length < 2) { $('m-msg').textContent = 'اكتب الاسم.'; return; }
+      try {
+        await API.addMember({ name: n, role: roleSel.value, actorId: state.actorId });
+        $('m-name').value = '';
+        $('m-msg').textContent = 'اتضاف. اختاره من «بتشتغل باسم» فوق.';
+        await loadKnowledge();
+      } catch (e) { $('m-msg').textContent = e.message; }
+    });
+
+    $('exp-json').addEventListener('click', function () { downloadExport('json'); });
+    $('exp-csv').addEventListener('click', function () { downloadExport('csv'); });
+    previewExport();
+  }
+
+  async function previewExport() {
+    var pre = $('exp-preview');
+    if (!pre) return;
+    try {
+      var res = await fetch('/api/export?format=json', { headers: { authorization: 'Bearer ' + state.token } });
+      var txt = await res.text();
+      var obj = JSON.parse(txt);
+      pre.textContent = JSON.stringify({
+        exportedAt: obj.exportedAt, office: obj.office, counts: obj.counts,
+        officeProfile: obj.officeProfile, people: obj.people.slice(0, 3),
+        learning: obj.learning, documents: obj.documents, events: obj.events.slice(0, 3)
+      }, null, 2);
+      $('exp-note').textContent = 'المعاينة مختصرة — الملف الكامل فيه ' + obj.events.length + ' حدث و' + obj.documents.length + ' مستند.';
+    } catch (e) {
+      pre.textContent = 'مقدرتش أجهز المعاينة.';
+    }
+  }
+
+  async function downloadExport(fmt) {
+    try {
+      var res = await fetch('/api/export?format=' + fmt, { headers: { authorization: 'Bearer ' + state.token } });
+      if (!res.ok) throw new Error('فشل التصدير');
+      var blob = await res.blob();
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ulmi-knowledge-' + new Date().toISOString().slice(0, 10) + '.' + fmt;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      $('exp-note').textContent = 'اتنزل ملف ' + fmt.toUpperCase() + '.';
+    } catch (e) { $('exp-note').textContent = e.message; }
+  }
+
+  function initKnowledge() {}
+
+  /* ==================== الفريق / مين شغال ==================== */
+  async function loadTeam() {
+    try {
+      var d = await API.team();
+      state.team = d.members;
+      state.roles = d.roles;
+      state.owner = d.owner;
+      renderActor();
+    } catch (e) { /* الفريق مش حرج لباقي الشاشات */ }
+  }
+
+  function renderActor() {
+    var sel = $('actor');
+    if (!sel || !state.user) return;
+    var ownerName = state.owner ? state.owner.name : ((state.user.officeName || '').trim() || state.user.email);
+    var opts = [{ id: 'owner', name: ownerName, roleLabel: (state.roles && state.roles.owner) || 'صاحب المكتب' }]
+      .concat((state.team || []).map(function (m) {
+        return { id: m.id, name: m.name, roleLabel: (state.roles && state.roles[m.role]) || m.role };
+      }));
+    var cur = state.actorId || 'owner';
+    if (!opts.some(function (o) { return o.id === cur; })) cur = 'owner';
+    state.actorId = cur;
+    sel.innerHTML = opts.map(function (o) {
+      return '<option value="' + esc(o.id) + '"' + (o.id === cur ? ' selected' : '') + '>' + esc(o.name) + ' — ' + esc(o.roleLabel) + '</option>';
+    }).join('');
+  }
+
   /* ==================== بدء ==================== */
   function readHashPayload() {
     var h = location.hash || '';
@@ -649,7 +1099,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount();
+    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');
