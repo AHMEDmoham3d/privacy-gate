@@ -752,10 +752,11 @@
     $('answer').innerHTML =
       '<div class="panel ans" id="ans-panel">' +
         '<div class="ans-head">' +
-          '<div class="ans-badge">الإجابة دي مبنية من مستنداتك، مش من موديل</div>' +
+          '<div class="ans-badge" id="ans-badge">الإجابة دي مبنية من مستنداتك، مش من موديل</div>' +
           '<div class="ans-conf" id="ans-conf" hidden></div>' +
         '</div>' +
         '<div class="steps" id="ans-steps"><span class="dot" aria-hidden="true"></span><span id="ans-step-text">ببدأ…</span></div>' +
+        '<div id="ans-model" hidden></div>' +
         '<ol class="ans-points" id="ans-points"></ol>' +
         '<div id="ans-extra"></div>' +
       '</div>';
@@ -864,6 +865,25 @@
       appendPoint(m, 'point');
     } else if (m.type === 'closest') {
       appendPoint(m, 'closest');
+    } else if (m.type === 'model') {
+      var mb = $('ans-model');
+      var badge = $('ans-badge');
+      if (badge) badge.textContent = 'إجابة مصوغة من موديل، من مقاطعك دي بس';
+      if (mb) {
+        mb.hidden = false;
+        mb.innerHTML = '<div class="model-ans">' + esc(m.text) + '</div>' +
+          '<div class="model-cites">' + (m.passages || []).map(function (p) {
+            return '<span class="cite">[' + p.n + '] <bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span>';
+          }).join('') + '</div>' +
+          '<p class="fine">الموديل شاف المقاطع دي بس (أعلى ٥ مقاطع)، ومطلوب منه ما يستخدمش أي حاجة من بره، ويقول «مش موجود في المستندات» لو مش لاقي.</p>';
+        var h = document.createElement('h2');
+        h.className = 'sec-h';
+        h.textContent = 'المقاطع اللي اتكتبت منها الإجابة';
+        var ol = $('ans-points');
+        if (ol && ol.parentNode) ol.parentNode.insertBefore(h, ol);
+      }
+    } else if (m.type === 'model_failed') {
+      setStep(m.message || 'الموديل مش راضي يرد.');
     } else if (m.type === 'sources') {
       renderSources(m.sources, ansState.meta && ansState.meta.scanned);
     } else if (m.type === 'done') {

@@ -354,3 +354,8 @@ main > section > .panel, .ans, .learn-row, .prof-card, .doc-row, .src {
 .vbody mark { background: #F3E7C8; color: #2c2925; border-radius: 3px; padding: 0 2px; }
 .vbody mark b { font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
 .speed { font-size: 12px; color: #6b655c; background: #F7F5F0; border-radius: 7px; padding: 6px 9px; margin-top: 10px; }
+
+/* إجابة الموديل (لما مفتاح موجود) */
+.model-ans { background: #FBFAF7; border: 1px solid #E1DCD2; border-radius: 10px; padding: 12px 14px; font-size: 15.5px; line-height: 1.85; white-space: pre-wrap; }
+.model-cites { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.model-cites .cite { font-size: 12px; background: #F1EEE7; border-radius: 999px; padding: 3px 9px; color: #4a4238; }

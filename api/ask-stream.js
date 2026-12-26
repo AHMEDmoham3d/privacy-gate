@@ -5,6 +5,7 @@ import { authed, getUser, json } from '../lib/store.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
+import { modelConfig, composeAnswer } from '../lib/model.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
@@ -36,8 +37,9 @@ export default async function handler(req, res) {
     }
     send({ type: 'step', text: 'بدور في ' + t.chunks + ' مقطع…', ms: Date.now() - started });
 
-    const out = search(kb, q, 6);
+    const out = search(kb, q, 40);
     const ans = buildAnswer(q, out);
+    const cfg = modelConfig();
     send({ type: 'step', text: ans.answered ? 'لقيت ' + ans.points.length + ' جملة — بجهز الإجابة' : 'مفيش تغطية كفاية للسؤال', ms: Date.now() - started });
 
     const team = await getTeam(uid);
@@ -48,7 +50,7 @@ export default async function handler(req, res) {
     send({
       type: 'meta', questionId: questionId, answerId: answerId, question: q,
       answered: ans.answered, noMatch: !ans.answered, confidence: ans.confidence,
-      coverage: ans.coverage || 0, mode: 'extractive',
+      coverage: ans.coverage || 0, mode: 'extractive', model: cfg.enabled ? cfg.model : null,
       scanned: { chunks: out.total, terms: out.terms },
       totals: t
     });
@@ -70,10 +72,24 @@ export default async function handler(req, res) {
 
     send({
       type: 'sources',
-      sources: out.results.map(function (r) {
+      sources: out.results.slice(0, 6).map(function (r) {
         return { docId: r.docId, docName: r.docName, chunk: r.i, score: Math.round(r.score * 100) / 100, snippet: r.text.slice(0, 400) };
       })
     });
+
+    /* موديل اختياري: بيشتغل بس لو فيه مفتاح في متغير بيئة. لو فشل، الإجابة الاستخراجية بتفضل زي ما هي. */
+    let modelOut = null;
+    if (cfg.enabled && points.length) {
+      send({ type: 'step', text: 'بصيغ الإجابة بموديل من المقاطع دي…', ms: Date.now() - started });
+      const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      modelOut = await composeAnswer(q, passages, cfg);
+      if (modelOut) {
+        send({ type: 'model', text: modelOut.text, model: modelOut.model, ms: modelOut.ms,
+          passages: passages.map(function (p, i) { return { n: i + 1, docName: p.docName, chunk: p.chunk }; }) });
+      } else {
+        send({ type: 'model_failed', message: 'الموديل مش راضي يرد — الإجابة اللي تحت من المقاطع نفسها.' });
+      }
+    }
 
     const summary = !ans.answered
       ? 'مفيش في المستندات حاجة بتجاوب على السؤال (تغطية ' + (ans.coverage || 0) + '%)'
@@ -84,7 +100,7 @@ export default async function handler(req, res) {
       makeEvent(user, actor, {
         type: 'answer', what: summary, after: points.map(function (p) { return p.text; }).join(' | ').slice(0, 600),
         ref: { questionId: questionId, answerId: answerId },
-        meta: { points: points.length, confidence: ans.confidence, coverage: ans.coverage || 0, noMatch: !ans.answered, mode: 'extractive', stream: true }
+        meta: { points: points.length, confidence: ans.confidence, coverage: ans.coverage || 0, noMatch: !ans.answered, mode: modelOut ? 'model+extractive' : 'extractive', stream: true }
       })
     ]);
 

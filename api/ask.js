@@ -2,6 +2,7 @@ import { authed, getUser, json } from '../lib/store.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
+import { modelConfig, composeAnswer } from '../lib/model.js';
 import crypto from 'node:crypto';
 
 export default async function handler(req, res) {
@@ -21,8 +22,15 @@ export default async function handler(req, res) {
       return json(res, 200, { error: 'nodocs', message: 'مفيش مستندات في مساحة المكتب. ارفع مستند الأول عشان أقدر أجاوب منه.', totals: t });
     }
 
-    const out = search(kb, q, 6);
+    const out = search(kb, q, 40);
     const ans = buildAnswer(q, out);
+    const cfg = modelConfig();
+    let modelOut = null;
+    if (cfg.enabled && ans.points.length) {
+      const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      modelOut = await composeAnswer(q, passages, cfg);
+    }
+
     const team = await getTeam(uid);
     const actor = actorFrom(user, team, (req.body || {}).actorId);
 
@@ -38,7 +46,7 @@ export default async function handler(req, res) {
       makeEvent(user, actor, {
         type: 'answer', what: summary, after: ans.points.map(function (p) { return p.text; }).join(' | ').slice(0, 600),
         ref: { questionId: questionId, answerId: answerId },
-        meta: { points: ans.points.length, docs: new Set(ans.points.map(function (p) { return p.docName; })).size, confidence: ans.confidence, coverage: ans.coverage || 0, noMatch: noMatch, mode: ans.mode }
+        meta: { points: ans.points.length, docs: new Set(ans.points.map(function (p) { return p.docName; })).size, confidence: ans.confidence, coverage: ans.coverage || 0, noMatch: noMatch, mode: modelOut ? 'model+extractive' : ans.mode }
       })
     ]);
 
@@ -49,9 +57,10 @@ export default async function handler(req, res) {
       answered: ans.answered,
       points: ans.points.map(function (p) { return { text: p.text, docName: p.docName, docId: p.docId, chunk: p.chunk }; }),
       closest: (ans.closest || []).map(function (p) { return { text: p.text, docName: p.docName, docId: p.docId, chunk: p.chunk }; }),
-      sources: out.results.map(function (r) {
+      sources: out.results.slice(0, 6).map(function (r) {
         return { docId: r.docId, docName: r.docName, chunk: r.i, score: Math.round(r.score * 100) / 100, snippet: r.text.slice(0, 400) };
       }),
+      model: modelOut ? { text: modelOut.text, model: modelOut.model, ms: modelOut.ms } : null,
       scanned: { chunks: out.total, terms: out.terms },
       totals: t
     });
