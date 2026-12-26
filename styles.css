@@ -333,3 +333,24 @@ main > section > .panel, .ans, .learn-row, .prof-card, .doc-row, .src {
   .wrap { padding-top: 12px; }
   .panel { padding: 15px; }
 }
+
+/* ===================== ستريمنج + تعليم على المصدر + صوت ===================== */
+.ask-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ask-row .btn { padding: 10px 16px; }
+.kbd-hint { font-size: 12px; color: #8b8478; border: 1px solid #E3DED4; border-radius: 6px; padding: 3px 7px; }
+.btn.ghost.off { opacity: .55; }
+.btn.rec { border-color: #B4472B; color: #B4472B; }
+
+.steps { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #6b655c; min-height: 22px; }
+.steps .dot { width: 7px; height: 7px; border-radius: 50%; background: #2c2925; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity: .25; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } }
+
+.ans-points li { animation: pgRise .22s ease both; }
+.point-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.point-foot .link-btn { font-size: 12.5px; }
+.viewer { margin-top: 10px; border: 1px solid #E7E2D8; border-radius: 9px; background: #FBFAF7; overflow: hidden; }
+.vhead { font-size: 12px; color: #6b655c; padding: 8px 10px; border-bottom: 1px solid #E7E2D8; }
+.vbody { padding: 10px; font-size: 13.5px; line-height: 1.85; white-space: pre-wrap; color: #3a352e; max-height: 260px; overflow: auto; }
+.vbody mark { background: #F3E7C8; color: #2c2925; border-radius: 3px; padding: 0 2px; }
+.vbody mark b { font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.speed { font-size: 12px; color: #6b655c; background: #F7F5F0; border-radius: 7px; padding: 6px 9px; margin-top: 10px; }

@@ -182,8 +182,14 @@
 
         <h2 class="sec-h">سؤالك</h2>
         <textarea id="q-box" rows="2" placeholder="مثال: كام يوم الإخطار قبل الإخلاء؟ / إيه مواعيد العمل؟"></textarea>
-        <button class="btn primary" id="ask-btn" disabled>اسأل</button>
-        <p class="fine">الإجابة بتتجمّع من جمل مستنداتك نفسها — مفيش موديل في النسخة دي. سؤالك والإجابة بيتسجلوا في طبقة التسجيل باسم الشخص اللي مختار فوق.</p>
+        <div class="ask-row">
+          <button class="btn primary" id="ask-btn" disabled>اسأل</button>
+          <button class="btn ghost" id="mic-btn" type="button" title="اسأل بصوتك">بالصوت</button>
+          <button class="btn ghost" id="ask-stop" type="button" hidden>وقّف</button>
+          <span class="kbd-hint">Ctrl + K من أي صفحة</span>
+        </div>
+        <p class="msg" id="voice-note"></p>
+        <p class="fine">الإجابة بتتبني من جمل مستنداتك نفسها — مفيش موديل في النسخة دي، ومفيش تحكم في جهازك. سؤالك والإجابة بيتسجلوا في طبقة التسجيل باسم الشخص اللي مختار فوق.</p>
         <div id="answer"></div>
       </div>
     </section>

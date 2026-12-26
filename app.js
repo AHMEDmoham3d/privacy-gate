@@ -743,71 +743,248 @@
     await loadDocs();
   }
 
-  function renderAnswer(d) {
-    var box = $('answer');
+  /* ==================== إجابة ستريمنج + تعليم على المصدر ==================== */
+  var ansState = { ctrl: null, t0: 0, ttft: null, meta: null, done: null };
+
+  function secs(ms) { return (ms / 1000).toFixed(2); }
+
+  function ansShell() {
+    $('answer').innerHTML =
+      '<div class="panel ans" id="ans-panel">' +
+        '<div class="ans-head">' +
+          '<div class="ans-badge">الإجابة دي مبنية من مستنداتك، مش من موديل</div>' +
+          '<div class="ans-conf" id="ans-conf" hidden></div>' +
+        '</div>' +
+        '<div class="steps" id="ans-steps"><span class="dot" aria-hidden="true"></span><span id="ans-step-text">ببدأ…</span></div>' +
+        '<ol class="ans-points" id="ans-points"></ol>' +
+        '<div id="ans-extra"></div>' +
+      '</div>';
+  }
+
+  function setStep(t) { var el = $('ans-step-text'); if (el) el.textContent = t; }
+
+  function viewerHtml(p) {
+    var before = p.chunkText.slice(0, p.start);
+    var mid = p.text;
+    var after = p.chunkText.slice(p.start + p.text.length);
+    var marked = esc(mid).replace(/(\d[\d.,]*)/g, '<b>$1</b>');
+    return '<div class="vhead"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + ' — الجملة المعلَّمة هي اللي جاوبت</div>' +
+      '<div class="vbody">' + esc(before) + '<mark>' + marked + '</mark>' + esc(after) + '</div>';
+  }
+
+  function appendPoint(p, kind) {
+    var ol = $('ans-points');
+    if (!ol) return;
+    var li = document.createElement('li');
+    if (kind === 'closest') li.className = 'dim';
+    li.innerHTML = '<q>' + esc(p.text) + '</q>' +
+      '<div class="point-foot"><span class="src-chip"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span>' +
+      '<button class="link-btn see-doc" type="button">شوف في المستند</button></div>' +
+      '<div class="viewer" hidden></div>';
+    var btn = li.querySelector('.see-doc');
+    btn.addEventListener('click', function () {
+      var v = li.querySelector('.viewer');
+      if (!v.hidden) { v.hidden = true; btn.textContent = 'شوف في المستند'; return; }
+      v.innerHTML = viewerHtml(p);
+      v.hidden = false;
+      btn.textContent = 'اقفل المستند';
+    });
+    ol.appendChild(li);
+  }
+
+  function setConfidence(m) {
+    var el = $('ans-conf');
+    if (!el) return;
+    var txt = m.answered ? ({ high: 'قوية', medium: 'متوسطة' }[m.confidence] || m.confidence) : 'مفيش إجابة';
+    el.textContent = (m.answered ? 'قوة المطابقة: ' + txt : 'مفيش تغطية كفاية') + ' · تغطية ' + (m.coverage || 0) + '%';
+    el.className = 'ans-conf ' + (m.answered ? (m.confidence === 'high' ? 'good' : 'mid') : 'bad');
+    el.hidden = false;
+  }
+
+  function renderSources(list, scanned) {
+    var box = $('ans-extra');
     if (!box) return;
-    if (d.error === 'nodocs') {
-      box.innerHTML = '<div class="panel ans"><p class="empty">' + esc(d.message || 'مفيش مستندات.') + '</p></div>';
-      return;
-    }
-    var confTxt = { high: 'قوية', medium: 'متوسطة', low: 'ضعيفة', none: 'مفيش' }[d.confidence] || d.confidence;
-    var confCls = d.confidence === 'high' ? 'good' : (d.confidence === 'medium' ? 'mid' : 'bad');
-
-    var head = '<div class="ans-head">' +
-      '<div class="ans-badge">الإجابة دي مبنية من مستنداتك، مش من موديل</div>' +
-      '<div class="ans-conf ' + confCls + '">قوة المطابقة: ' + esc(confTxt) + ' · تغطية ' + (d.coverage || 0) + '%</div>' +
-      '</div>' +
-      '<p class="fine">مفيش موديل ذكاء اصطناعي في النسخة دي. الجمل اللي تحت مأخوذة من مستنداتك زي ما هي، وكل جملة جنبها المستند والمقطع اللي جت منه.</p>';
-
-    var body;
-    if (d.noMatch) {
-      var close = (d.closest || []).map(function (p) {
-        return '<li><q>' + esc(p.text) + '</q><span class="src-chip"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span></li>';
-      }).join('');
-      body = '<p class="empty big">مفيش في مستنداتك حاجة بتجاوب على السؤال ده.</p>' +
-        '<p class="fine">أقرب جملة لقيتها بتغطي ' + (d.coverage || 0) + '% من كلمات سؤالك، ومش كفاية عشان نسميها إجابة:</p>' +
-        (close ? '<ol class="ans-points dim">' + close + '</ol>' : '') +
-        '<p class="fine">لو الإجابة في مستند مش مرفوع، ارفعه. لو مكتوبة بصيغة تانية، جرّب كلمات من المستند نفسه.</p>';
-    } else {
-      body = '<ol class="ans-points">' + d.points.map(function (p) {
-        return '<li><q>' + esc(p.text) + '</q>' +
-          '<span class="src-chip"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span></li>';
-      }).join('') + '</ol>' +
-        (d.confidence === 'low' ? '<p class="warn-line">المطابقة ضعيفة — دي أقرب جمل في المستندات، مش أكيد إنها بتجاوب على سؤالك بالظبط.</p>' : '');
-    }
-
-    var srcs = (d.sources || []).map(function (s) {
-      return '<div class="src">' +
-        '<div class="src-top"><b><bdi>' + esc(s.docName) + '</bdi></b><span>مقطع ' + (s.chunk + 1) + ' · درجة ' + s.score + '</span></div>' +
-        '<div class="src-body">' + esc(s.snippet) + (s.snippet.length >= 400 ? '…' : '') + '</div>' +
-        '</div>';
+    var html = '<h2 class="sec-h">المصادر — كل مقطع والدرجة اللي جابها</h2>' +
+      '<p class="fine">اتفحص ' + (scanned ? scanned.chunks : 0) + ' مقطع في مستندات المكتب. الكلمات اللي بحثت بيها: ' +
+      esc(((scanned && scanned.terms) || []).join(' · ') || '—') + '</p><div class="srcs">';
+    html += (list || []).map(function (s) {
+      return '<div class="src"><div class="src-top"><b><bdi>' + esc(s.docName) + '</bdi></b>' +
+        '<span>مقطع ' + (s.chunk + 1) + ' · درجة ' + s.score + '</span></div>' +
+        '<div class="src-body">' + esc(s.snippet) + (s.snippet.length >= 400 ? '…' : '') + '</div></div>';
     }).join('') || '<p class="fine">مفيش مقاطع قريبة.</p>';
+    box.innerHTML = html + '</div>' + box.innerHTML;
+  }
 
-    box.innerHTML = '<div class="panel ans">' + head + body +
-      '<h2 class="sec-h">المصادر — كل مقطع والدرجة اللي جابها</h2>' +
-      '<p class="fine">اتفحص ' + (d.scanned ? d.scanned.chunks : 0) + ' مقطع في مستندات المكتب. الكلمات اللي بحثت بيها: ' + esc((d.scanned && d.scanned.terms || []).join(' · ') || '—') + '</p>' +
-      '<div class="srcs">' + srcs + '</div>' +
-      '<h2 class="sec-h">الإجابة دي صح؟</h2>' +
+  function renderDone(d) {
+    var box = $('ans-extra');
+    if (!box) return;
+    var msgs = [];
+    if (ansState.ttft != null) msgs.push('أول جملة وصلت في ' + secs(ansState.ttft) + ' ثانية');
+    if (d && d.ms != null) msgs.push('الإجابة كاملة في ' + secs(d.ms) + ' ثانية على السيرفر');
+    if (ansState.done && ansState.done.roundtrip != null) msgs.push('من الدوسة للآخر في ' + secs(ansState.done.roundtrip) + ' ثانية من المتصفح');
+    var fb = '<h2 class="sec-h">الإجابة دي صح؟</h2>' +
       '<div class="fb" id="fb">' +
-        '<button class="btn ghost sm" id="fb-wrong">ناقصة أو غلط — اكتب الصح</button>' +
-        '<button class="btn ghost sm" id="fb-reject">مش مفيد</button>' +
+        '<button class="btn ghost sm" id="fb-wrong" type="button">ناقصة أو غلط — اكتب الصح</button>' +
+        '<button class="btn ghost sm" id="fb-reject" type="button">مش مفيد</button>' +
+        '<button class="btn ghost sm" id="fb-speak" type="button">اسمعها</button>' +
         '<span class="fine" id="fb-note"></span>' +
       '</div>' +
-      '<div id="fb-form" hidden>' +
-        '<label class="lbl">التصحيح (بيتسجل باسمك في طبقة التسجيل، وبيتخزن في سجل مكتبك) — حطيته ٥٠٠ حرف' +
-          '<textarea id="fb-text" rows="2" placeholder="مثال: الإخطار ٦٠ يوم، والتأمين ١٦ ألف."></textarea></label>' +
-        '<button class="btn primary sm" id="fb-send">سجّل التصحيح</button>' +
-      '</div>' +
-      '</div>';
+      '<div id="fb-form" hidden><label class="lbl">التصحيح (بيتسجل باسمك في طبقة التسجيل، وبيتخزن في سجل مكتبك)' +
+        '<textarea id="fb-text" rows="2" placeholder="مثال: الإخطار ٦٠ يوم، والتأمين ١٦ ألف."></textarea></label>' +
+        '<button class="btn primary sm" id="fb-send" type="button">سجّل التصحيح</button></div>';
+    var speed = msgs.length ? '<p class="speed">' + esc(msgs.join(' · ')) + '</p>' : '';
+    box.insertAdjacentHTML('beforeend', speed + fb);
+    if ($('ans-steps')) $('ans-steps').hidden = true;
 
     $('fb-wrong').addEventListener('click', function () { $('fb-form').hidden = false; $('fb-text').focus(); });
     $('fb-reject').addEventListener('click', function () { sendFeedback('rejection'); });
+    $('fb-speak').addEventListener('click', function () { speakAnswer(); });
     $('fb-send').addEventListener('click', function () {
       var t = $('fb-text').value.trim();
       if (t.length < 2) { $('fb-note').textContent = 'اكتب التصحيح الأول.'; return; }
       sendFeedback('correction', t);
     });
-    state.lastAnswer = d;
+  }
+
+  function handleStreamLine(line) {
+    if (!line.trim()) return;
+    var m;
+    try { m = JSON.parse(line); } catch (e) { return; }
+    if (m.type === 'step') setStep(m.text);
+    else if (m.type === 'meta') {
+      ansState.meta = m;
+      state.lastAnswer = { questionId: m.questionId, answerId: m.answerId };
+      setConfidence(m);
+      if (m.noMatch) {
+        var ol = $('ans-points');
+        if (ol) ol.insertAdjacentHTML('beforebegin', '<p class="empty big">مفيش في مستنداتك حاجة بتجاوب على السؤال ده.</p><p class="fine">أقرب جملة لقيتها بتغطي ' + (m.coverage || 0) + '% من كلمات سؤالك، ومش كفاية عشان نسميها إجابة:</p>');
+      }
+    } else if (m.type === 'point') {
+      if (ansState.ttft == null) ansState.ttft = performance.now() - ansState.t0;
+      appendPoint(m, 'point');
+    } else if (m.type === 'closest') {
+      appendPoint(m, 'closest');
+    } else if (m.type === 'sources') {
+      renderSources(m.sources, ansState.meta && ansState.meta.scanned);
+    } else if (m.type === 'done') {
+      ansState.done = { serverMs: m.ms, roundtrip: performance.now() - ansState.t0 };
+      renderDone(m);
+      loadDocs();
+    } else if (m.type === 'error') {
+      setStep(m.message || 'حصلت مشكلة.');
+      if (m.error === 'nodocs') $('ans-points').innerHTML = '';
+    }
+  }
+
+  async function doAsk() {
+    var q = $('q-box').value.trim();
+    if (q.length < 2) return;
+    var btn = $('ask-btn');
+    btn.disabled = true; btn.textContent = 'بيسأل…';
+    ansShell();
+    ansState = { ctrl: new AbortController(), t0: performance.now(), ttft: null, meta: null, done: null };
+    state.lastAnswer = null;
+    var stop = $('ask-stop');
+    if (stop) stop.hidden = false;
+    try {
+      var res = await fetch('/api/ask-stream', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + state.token },
+        body: JSON.stringify({ q: q, actorId: state.actorId }),
+        signal: ansState.ctrl.signal
+      });
+      if (!res.ok || !res.body) throw new Error('مقدرتش أفتح الاتصال بالسيرفر.');
+      var reader = res.body.getReader();
+      var dec = new TextDecoder();
+      var buf = '';
+      while (true) {
+        var r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        var lines = buf.split('\n');
+        buf = lines.pop();
+        lines.forEach(handleStreamLine);
+      }
+      if (buf.trim()) handleStreamLine(buf);
+    } catch (e) {
+      if (e && e.name === 'AbortError') setStep('وقفت. اللي وصل لحد دلوقتي هو اللي ظاهر — مفيش حاجة اتلغت من سجلك.');
+      else setStep('حصلت مشكلة: ' + (e && e.message ? e.message : e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'اسأل';
+      if (stop) stop.hidden = true;
+      ansState.ctrl = null;
+    }
+  }
+
+  function stopAsk() {
+    if (ansState.ctrl) ansState.ctrl.abort();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+  }
+
+  /* ==================== الصوت: بمحرك المتصفح، مجاني، من غير مفتاح ==================== */
+  function voiceNote() {
+    var el = $('voice-note');
+    if (el) el.textContent = '';
+    return el;
+  }
+
+  function speakAnswer() {
+    var note = voiceNote();
+    if (!window.speechSynthesis) { if (note) note.textContent = 'المتصفح ده مش بيدعم القراءة الصوتية.'; return; }
+    var texts = Array.prototype.map.call(document.querySelectorAll('#ans-points q'), function (q) { return q.textContent; });
+    if (!texts.length) { if (note) note.textContent = 'مفيش جمل تتقري.'; return; }
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(texts.join('. '));
+    u.lang = 'ar-EG';
+    u.rate = 1;
+    window.speechSynthesis.speak(u);
+    if (note) note.textContent = 'بيقرا الإجابة — دوس «وقّف» عشان تسكته.';
+  }
+
+  function initVoice() {
+    var mic = $('mic-btn');
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!mic) return;
+    if (!SR) {
+      mic.addEventListener('click', function () {
+        var n = voiceNote();
+        if (n) n.textContent = 'المتصفح ده مش بيدعم التعرف على الصوت. اكتب سؤالك. (Chrome بيدعمه.)';
+      });
+      mic.classList.add('off');
+      return;
+    }
+    var rec = null;
+    mic.addEventListener('click', function () {
+      var n = voiceNote();
+      if (rec) { try { rec.stop(); } catch (e) {} return; }
+      rec = new SR();
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.continuous = false;
+      mic.classList.add('rec');
+      mic.textContent = 'بسمع…';
+      if (n) n.textContent = 'اتكلم — هكتب اللي بتقوله وأسأل لما تسكت.';
+      var finalText = '';
+      rec.onresult = function (ev) {
+        var txt = '';
+        for (var i = 0; i < ev.results.length; i++) {
+          txt += ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalText = txt;
+        }
+        $('q-box').value = txt.trim();
+        $('ask-btn').disabled = txt.trim().length < 2;
+      };
+      rec.onerror = function (ev) {
+        if (n) n.textContent = 'الصوت مقطوع (' + (ev.error || 'خطأ') + '). ممكن تكتب السؤال بدل كده.';
+      };
+      rec.onend = function () {
+        rec = null;
+        mic.classList.remove('rec');
+        mic.textContent = 'بالصوت';
+        if (finalText.trim().length > 1) doAsk();
+      };
+      try { rec.start(); } catch (e) { if (n) n.textContent = 'مقدرتش أبدأ المايك.'; rec = null; mic.classList.remove('rec'); mic.textContent = 'بالصوت'; }
+    });
   }
 
   async function sendFeedback(kind, text) {
@@ -845,6 +1022,19 @@
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doAsk(); }
     });
     $('ask-btn').addEventListener('click', doAsk);
+    var stop = $('ask-stop');
+    if (stop) stop.addEventListener('click', stopAsk);
+    initVoice();
+    document.addEventListener('keydown', function (e) {
+      var k = e.key || '';
+      if ((e.ctrlKey || e.metaKey) && (k === 'k' || k === 'K')) {
+        e.preventDefault();
+        showTab('space');
+        setTimeout(function () { var b = $('q-box'); if (b) b.focus(); }, 60);
+      } else if (k === 'Escape') {
+        if (ansState.ctrl) stopAsk();
+      }
+    });
   }
 
   async function doAsk() {
