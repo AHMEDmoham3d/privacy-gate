@@ -761,8 +761,13 @@
 
     var body;
     if (d.noMatch) {
+      var close = (d.closest || []).map(function (p) {
+        return '<li><q>' + esc(p.text) + '</q><span class="src-chip"><bdi>' + esc(p.docName) + '</bdi> · مقطع ' + (p.chunk + 1) + '</span></li>';
+      }).join('');
       body = '<p class="empty big">مفيش في مستنداتك حاجة بتجاوب على السؤال ده.</p>' +
-        '<p class="fine">أقرب حاجة لقيتها معروضة تحت كمصادر — لو مش هي المقصودة، ارفع المستند اللي فيه الإجابة أو اكتب السؤال بصيغة تانية.</p>';
+        '<p class="fine">أقرب جملة لقيتها بتغطي ' + (d.coverage || 0) + '% من كلمات سؤالك، ومش كفاية عشان نسميها إجابة:</p>' +
+        (close ? '<ol class="ans-points dim">' + close + '</ol>' : '') +
+        '<p class="fine">لو الإجابة في مستند مش مرفوع، ارفعه. لو مكتوبة بصيغة تانية، جرّب كلمات من المستند نفسه.</p>';
     } else {
       body = '<ol class="ans-points">' + d.points.map(function (p) {
         return '<li><q>' + esc(p.text) + '</q>' +

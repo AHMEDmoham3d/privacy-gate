@@ -28,9 +28,9 @@ export default async function handler(req, res) {
 
     const questionId = 'q' + crypto.randomBytes(6).toString('hex');
     const answerId = 'a' + crypto.randomBytes(6).toString('hex');
-    const noMatch = ans.points.length === 0;
+    const noMatch = !ans.answered;
     const summary = noMatch
-      ? 'مفيش مقطع في المستندات بيجاوب على السؤال'
+      ? 'مفيش في المستندات حاجة بتجاوب على السؤال (تغطية ' + (ans.coverage || 0) + '%)'
       : 'إجابة من ' + ans.points.length + ' جملة من ' + new Set(ans.points.map(function (p) { return p.docName; })).size + ' مستند';
 
     await addEvents(uid, [
@@ -46,7 +46,9 @@ export default async function handler(req, res) {
       questionId: questionId, answerId: answerId, question: q,
       mode: ans.mode, confidence: ans.confidence, coverage: ans.coverage || 0,
       noMatch: noMatch,
+      answered: ans.answered,
       points: ans.points.map(function (p) { return { text: p.text, docName: p.docName, docId: p.docId, chunk: p.chunk }; }),
+      closest: (ans.closest || []).map(function (p) { return { text: p.text, docName: p.docName, docId: p.docId, chunk: p.chunk }; }),
       sources: out.results.map(function (r) {
         return { docId: r.docId, docName: r.docName, chunk: r.i, score: Math.round(r.score * 100) / 100, snippet: r.text.slice(0, 400) };
       }),
