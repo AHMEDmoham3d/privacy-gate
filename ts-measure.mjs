@@ -2,8 +2,8 @@
    التشغيل:  node ts-measure.mjs   */
 import { createRequire } from 'module';
 import fs from 'fs';
-const require = createRequire(import.meta.url);
-const E = require('./engine.js');
+import './engine.js';
+const E = globalThis.PGEngine;
 const truth = JSON.parse(fs.readFileSync(new URL('./ts-truth.json', import.meta.url), 'utf8'));
 const TYPES = Object.keys(E.TYPES).filter(t => t !== 'sensitive');
 const agg = {}; TYPES.forEach(t => agg[t] = { tp: 0, fp: 0, fn: 0 });

@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "بوابة الخصوصية — تحذير قبل الإرسال",
+  "short_name": "بوابة الخصوصية",
+  "version": "0.2.0",
+  "description": "بيحذّرك قبل ما تبعت رقم قومي أو تشخيص أو توكيل لأي أداة ذكاء اصطناعي. كل حاجة على جهازك، ومفيش سيرفر.",
+  "permissions": ["storage", "activeTab", "scripting"],
+  "action": { "default_popup": "popup.html", "default_title": "بوابة الخصوصية" },
+  "content_scripts": [
+    {
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*", "https://claude.ai/*", "https://gemini.google.com/*"],
+      "js": ["engine.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

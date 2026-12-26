@@ -1,6 +1,5 @@
-import { createRequire } from 'module';
-const require = createRequire(import.meta.url);
-const E = require('./engine.js');
+import './engine.js';
+const E = globalThis.PGEngine;
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
   if (cond) { pass++; } else { fail++; console.log('FAIL:', name, extra === undefined ? '' : JSON.stringify(extra)); }

@@ -3,9 +3,11 @@
    قواعد + تحقق حسابي. مفيش موديل، مفيش شبكة، مفيش تخزين.
    ============================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.PGEngine = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.PGEngine = api;
+  if (typeof globalThis !== 'undefined') globalThis.PGEngine = api;
+})(typeof self !== 'undefined' ? self : null, function () {
   'use strict';
 
   /* ---------- 1. تطبيع الأرقام العربية ---------- */
@@ -134,6 +136,14 @@
     address:       { label: 'عنوان سكن',              risk: 'high' },
     commercial_register: { label: 'سجل تجاري',        risk: 'medium' },
     tax_card:      { label: 'بطاقة ضريبية',           risk: 'medium' },
+    person_name:   { label: 'اسم شخص',                risk: 'high' },
+    company_name:  { label: 'اسم شركة',               risk: 'medium' },
+    case_number:   { label: 'رقم قضية',               risk: 'high' },
+    power_of_attorney: { label: 'توكيل',              risk: 'high' },
+    insurance:     { label: 'تأمين',                  risk: 'high' },
+    diagnosis:     { label: 'تشخيص أو حالة',          risk: 'critical' },
+    test_result:   { label: 'نتيجة تحليل',            risk: 'critical' },
+    doctor:        { label: 'طبيب أو مسؤول',          risk: 'medium' },
     sensitive:     { label: 'محتوى حساس',             risk: 'high' }
   };
 
@@ -190,6 +200,119 @@
     }
   };
 
+  /* ---------- 8ب. قوالب القطاعات الأربعة (النسخة الجديدة) ---------- */
+  SECTORS.clinic = {
+    id: 'clinic', name: 'عيادة أو مستشفى', short: 'عيادة',
+    identifiers: ['person_name', 'national_id', 'diagnosis', 'mobile', 'insurance'],
+    weight: { person_name: 3, national_id: 5, diagnosis: 5, mobile: 3, insurance: 4, address: 3,
+              email: 1, landline: 1, iban: 1, card: 2, commercial_register: 1, tax_card: 1,
+              case_number: 1, power_of_attorney: 1, test_result: 2, company_name: 1, doctor: 1, sensitive: 3 },
+    sensitive: ['تشخيص', 'تحاليل', 'أشعة', 'عمليات', 'علاج', 'روشتة', 'سرطان', 'سكري', 'ضغط',
+                'حمل', 'إجهاض', 'عدوى', 'فيروس', 'نفسي', 'إقامة'],
+    finding: { person_name: 'اسم مريض مكشوف', national_id: 'رقم قومي مكشوف', diagnosis: 'تشخيص مكشوف',
+               mobile: 'موبايل مريض مكشوف', insurance: 'تأمين مكشوف', test_result: 'نتيجة تحليل مكشوفة',
+               doctor: 'طبيب بالاسم', email: 'بريد مكشوف', address: 'عنوان مكشوف' },
+    risk: 'اسم المريض مع التشخيص = ملف صحي باسم صاحبه، مش رقم لوحده.',
+    why: 'الرقم القومي + الحالة الصحية = بيانات صحية معرَّفة. دي أخطر تركيبة في أي عيادة أو مستشفى.'
+  };
+  SECTORS.lab = {
+    id: 'lab', name: 'معمل تحاليل', short: 'معمل',
+    identifiers: ['person_name', 'national_id', 'test_result', 'doctor', 'mobile'],
+    weight: { person_name: 3, national_id: 5, test_result: 5, doctor: 2, mobile: 3, insurance: 3,
+              address: 2, email: 2, landline: 1, iban: 1, card: 1, commercial_register: 1, tax_card: 1,
+              case_number: 1, power_of_attorney: 1, diagnosis: 3, company_name: 1, sensitive: 3 },
+    sensitive: ['نتيجة', 'تحليل', 'عينة', 'فيروس', 'سكر', 'كوليسترول', 'هرمون', 'حمل', 'عدوى', 'مزرعة'],
+    finding: { test_result: 'نتيجة تحليل مكشوفة', person_name: 'اسم مريض مكشوف', national_id: 'رقم قومي مكشوف',
+               doctor: 'طبيب محوّل بالاسم', mobile: 'موبايل مريض مكشوف', diagnosis: 'تشخيص مكشوف',
+               insurance: 'تأمين مكشوف', email: 'بريد مكشوف', address: 'عنوان مكشوف' },
+    risk: 'نتيجة تحليل مكشوفة مع اسم صاحبها مش معلومة عادية — دي معلومة طبية بتربط الشخص بنتيجته.',
+    why: 'في المعمل الخطر في اسم المريض + نتيجة التحليل في نفس السطر. أي حد يشوف السطر ده بيعرف حالة شخص بالاسم.'
+  };
+  SECTORS.law = {
+    id: 'law', name: 'مكتب محاماة', short: 'محاماة',
+    identifiers: ['person_name', 'case_number', 'national_id', 'power_of_attorney', 'mobile'],
+    weight: { person_name: 3, case_number: 5, national_id: 4, power_of_attorney: 5, mobile: 3, address: 4,
+              email: 2, landline: 2, iban: 2, card: 1, commercial_register: 2, tax_card: 2,
+              insurance: 1, diagnosis: 1, test_result: 1, company_name: 2, doctor: 1, sensitive: 4 },
+    sensitive: ['قضية', 'محكمة', 'حكم', 'استئناف', 'توكيل', 'نيابة', 'جلسة', 'مذكرة', 'متهم', 'جنح', 'جنايات', 'إيجار'],
+    finding: { case_number: 'رقم قضية مكشوف', power_of_attorney: 'توكيل مكشوف', person_name: 'اسم عميل مكشوف',
+               national_id: 'رقم قومي مكشوف', mobile: 'موبايل عميل مكشوف', address: 'عنوان مكشوف',
+               commercial_register: 'سجل تجاري مكشوف', tax_card: 'بطاقة ضريبية مكشوفة', email: 'بريد مكشوف' },
+    risk: 'ملف القضية اسمه بيقول حاجة عن صاحبه. لما يخرج من المكتب، السر المهني هو اللي بيخرج.',
+    why: 'في المحاماة اسم القضية والطرفين والتوكيل حساسين زي الرقم القومي بالظبط — وأحيانًا أكتر.'
+  };
+  SECTORS.accounting = {
+    id: 'accounting', name: 'مكتب محاسبة أو مراجعة', short: 'محاسبة',
+    identifiers: ['company_name', 'tax_card', 'commercial_register', 'national_id', 'iban', 'mobile'],
+    weight: { company_name: 2, tax_card: 4, commercial_register: 4, national_id: 4, iban: 4, mobile: 2,
+              address: 2, email: 2, landline: 1, card: 3, case_number: 1, power_of_attorney: 1,
+              insurance: 1, diagnosis: 1, test_result: 1, person_name: 2, doctor: 1, sensitive: 3 },
+    sensitive: ['إقرار', 'ضريبة', 'فاتورة', 'مراجعة', 'ميزانية', 'دفترية', 'ربح', 'خسارة', 'خصم', 'تسوية', 'مصلحة الضرائب'],
+    finding: { company_name: 'اسم شركة مكشوف', tax_card: 'بطاقة ضريبية مكشوفة', commercial_register: 'سجل تجاري مكشوف',
+               national_id: 'رقم قومي مكشوف', iban: 'حساب بنكي مكشوف', mobile: 'موبايل مكشوف',
+               person_name: 'اسم شخص مكشوف', email: 'بريد مكشوف', address: 'عنوان مكشوف' },
+    risk: 'السجل التجاري والبطاقة الضريبية بيفتحوا ملف الشركة كله، والـIBAN بيفتح فلوسها.',
+    why: 'بيانات العميل المالي + رقمه الضريبي + حسابه = ملف ضريبي ومالي كامل. ده اللي بيتسرّب غالبًا في الإيميلات.'
+  };
+  SECTORS.general = {
+    id: 'general', name: 'فرد أو جهة تانية', short: 'عام',
+    identifiers: ['national_id', 'iban', 'mobile', 'person_name', 'address'],
+    weight: { national_id: 5, iban: 5, card: 5, mobile: 3, landline: 1, email: 2, address: 3,
+              commercial_register: 2, tax_card: 2, person_name: 2, company_name: 1, case_number: 2,
+              power_of_attorney: 2, insurance: 2, diagnosis: 3, test_result: 3, doctor: 1, sensitive: 2 },
+    sensitive: ['تشخيص', 'تحاليل', 'أشعة', 'علاج', 'رصيد', 'قرض', 'قضية', 'محكمة', 'حكم', 'درجات', 'نتيجة'],
+    finding: {},
+    risk: 'بيانات شخصية بتخرج من غير ضابط واضح.',
+    why: 'أي رقم قومي أو حساب بنكي أو عنوان بيتعرّف على شخص بعينه. لما يخرج في رسالة أو ملف، مش سهل ترجعه.'
+  };
+  var SECTOR_ORDER = ['clinic', 'lab', 'law', 'accounting', 'general'];
+
+  /* ---------- 8ج. قواعد التسميات (اسم، قضية، توكيل، تأمين، تشخيص، نتيجة) ---------- */
+  var LABEL_RULES = [
+    { type: 'person_name',
+      re: /(?:اسم\s*(?:ال)?(مريض|مريضة|عميل|عميلة|طالب|طالبة|موظف|موظفة|شخص)|patient\s*name|client\s*name|customer\s*name)\s*[:：\-–]\s*([^\n,;|،]{3,70})/gi },
+    { type: 'company_name',
+      re: /(?:اسم\s*(?:ال)?(?:شركة|شركه|مؤسسة|مؤسسه)|company\s*name)\s*[:：\-–]\s*([^\n,;|،]{2,70})/gi },
+    { type: 'case_number',
+      re: /(?:رقم\s*(?:ال)?قضية|قضية\s*رقم|case\s*(?:no\.?|number))\s*[:：#\-–]?\s*([0-9\u0660-\u0669][0-9\u0660-\u0669\s\/\-]{1,25})/gi },
+    { type: 'power_of_attorney',
+      re: /(?:توكيل|وكالة|power\s*of\s*attorney)\s*(?:رقم|no\.?)?\s*[:：#\-–]?\s*([0-9\u0660-\u0669][0-9\u0660-\u0669\s\/\-]{1,25})/gi },
+    { type: 'insurance',
+      re: /(?:شركة\s*التأمين|التأمين|تأمين|insurance)\s*(?:رقم|no\.?)?\s*[:：#\-–]\s*([^\n,;|،]{2,50})/gi },
+    { type: 'diagnosis',
+      re: /(?:التشخيص|تشخيص|الحالة\s*الصحية|diagnosis|condition)\s*[:：\-–]\s*([^\n;|]{2,120})/gi },
+    { type: 'test_result',
+      re: /(?:نتيجة\s*(?:ال)?تحليل|نتائج\s*(?:ال)?تحاليل|test\s*result|result)\s*[:：\-–]\s*([^\n;|]{1,90})/gi },
+    { type: 'doctor',
+      re: /(?:الطبيب\s*المحوّل|الطبيب\s*المحول|referring\s*doctor)\s*[:：\-–]\s*([\u0621-\u064A][\u0621-\u064A\s\.]{2,40})/gi }
+  ];
+
+  LABEL_RULES.push({ type: 'person_name',
+    re: /(?:^|[\s\n])(?:المريض|المريضة|العميل|العميلة|الموكل|الموكلة)\s*[:：]\s*([^\n,;|،]{3,70})/gi });
+
+  /* أسماء بعد ألقاب: «المريضة سعاد محمود»، «العميل أحمد علي»، «د. أحمد صابر» */
+  var HONOR_RE = /(?:^|[\s،:(\-])(?:السيد|السيدة|الأستاذ|الأستاذة|المريض|المريضة|العميل|العميلة|المهندس|المهندسة|الدكتور|الدكتورة|د\.)\s+([\u0621-\u064A]{3,}(?:\s+[\u0621-\u064A]{2,}){0,3})/g;
+  var NAME_STOP = ['محتاج', 'محتاجة', 'عايز', 'عاوز', 'عايزة', 'عاوزة', 'عند', 'في', 'على', 'من', 'عن', 'بخصوص', 'بتاع', 'بتاعت', 'جاي', 'رايح', 'قال', 'قالت', 'طلبت', 'اتصل', 'كلم', 'بيقول', 'بتقول', 'ممكن', 'لازم', 'هو', 'هي', 'النهاردة', 'امبارح', 'بكرة', 'دكتور', 'دكتورة', 'مش', 'لسه', 'بعد', 'قبل', 'عشان', 'علشان', 'مع', 'لو', 'ان', 'إن', 'أن'];
+
+  /* أعمدة الملفات (CSV / Excel) */
+  var COL_MAP = [
+    { type: 'person_name', re: /(اسم\s*(ال)?(مريض|مريضة|عميل|عميلة|طالب|طالبة)|patient|client|customer|^name$)/i },
+    { type: 'company_name', re: /(اسم\s*(ال)?(شركة|شركه|مؤسسة)|company)/i },
+    { type: 'national_id', re: /(رقم\s*قومي|national|\bnid\b|هوية|هويه)/i },
+    { type: 'mobile', re: /(موبايل|محمول|جوال|هاتف|mobile|phone|tel)/i },
+    { type: 'diagnosis', re: /(تشخيص|diagnosis|حالة|condition)/i },
+    { type: 'test_result', re: /(نتيجة|نتائج|result|تحليل)/i },
+    { type: 'insurance', re: /(تأمين|تامين|insurance)/i },
+    { type: 'case_number', re: /(قضية|قضيه|case)/i },
+    { type: 'power_of_attorney', re: /(توكيل|وكالة|power|attorney)/i },
+    { type: 'doctor', re: /(طبيب|دكتور|doctor|physician)/i },
+    { type: 'iban', re: /(iban|حساب\s*بنكي|account)/i },
+    { type: 'tax_card', re: /(ضريب|tax)/i },
+    { type: 'commercial_register', re: /(سجل\s*(ال)?تجاري|سجل\s*(ال)?تجارى|commercial)/i },
+    { type: 'email', re: /(ايميل|إيميل|بريد|email|mail)/i },
+    { type: 'address', re: /(عنوان|address)/i }
+  ];
+
   /* ---------- 9. قواعد الكلمات السياقية ---------- */
   var CTX_RULES = [
     { type: 'commercial_register',
@@ -225,6 +348,28 @@
     return y + '-' + pad(m) + '-' + pad(d);
   }
 
+  /* كلمات ترويسة مش أسماء مرسلين */
+  var SENDER_BLOCK = {
+    'العميل': 1, 'العميلة': 1, 'الموكل': 1, 'الموكلة': 1, 'التاريخ': 1, 'الوقت': 1, 'الموضوع': 1,
+    'ملاحظة': 1, 'ملاحظات': 1, 'الى': 1, 'إلى': 1, 'من': 1, 'رقم': 1, 'المرجع': 1, 'الحالة': 1,
+    'بخصوص': 1, 'نسخة': 1, 'المرفقات': 1, 'التوقيع': 1, 'الجهة': 1, 'الشركة': 1, 'المبلغ': 1,
+    'الاجمالي': 1, 'الإجمالي': 1, 'الاسم': 1, 'اسم': 1, 'العنوان': 1, 'التليفون': 1, 'الموبايل': 1,
+    'المريض': 1, 'المريضة': 1, 'الطبيب': 1, 'التشخيص': 1, 'التأمين': 1, 'النتيجة': 1, 'التحليل': 1,
+    'الفرع': 1, 'القسم': 1, 'الوظيفة': 1, 'الايميل': 1, 'الإيميل': 1, 'البريد': 1, 'فاتورة': 1,
+    'كشف': 1, 'بيان': 1, 'التفاصيل': 1, 'الكمية': 1, 'السعر': 1, 'الخصم': 1, 'الصافي': 1
+  };
+  function looksLikeSender(label) {
+    var t = String(label || '').trim().replace(/[\u200e\u200f]/g, '');
+    if (!t || t.length > 40) return false;
+    if (/\d/.test(t)) return false;
+    if (/@/.test(t)) return false;
+    var words = t.split(/\s+/).filter(Boolean);
+    if (words.length > 4) return false;
+    var bare = normalizeArabic(t.replace(/^ال/, '')).text;
+    if (SENDER_BLOCK[t] || SENDER_BLOCK[bare]) return false;
+    return true;
+  }
+
   function parseRecords(text, fileName) {
     var lines = text.split(/\r?\n/);
     var recs = [], cur = null, offset = 0;
@@ -238,19 +383,22 @@
       var idxFrom = head.findIndex(function (h) { return /sender|from|مرسل|name|اسم|موظف/.test(h); });
       var idxBody = head.findIndex(function (h) { return /message|نص|text|body|content|محتوى|رسال/.test(h); });
       if (idxBody < 0) idxBody = head.length - 1;
+      offset = first.length + 1;
       for (var li = 1; li < lines.length; li++) {
         if (!lines[li].trim()) { offset += lines[li].length + 1; continue; }
         var cells = splitCSVLine(lines[li], sep);
+        var cellsPos = splitCSVLinePos(lines[li], sep);
         recs.push({
           index: recs.length, start: offset, end: offset + lines[li].length,
           raw: lines[li],
           date: idxDate >= 0 ? parseAnyDate(cells[idxDate] || '') : null,
           person: idxFrom >= 0 ? (cells[idxFrom] || '').trim() || null : null,
-          body: (cells[idxBody] || '').trim()
+          body: (cells[idxBody] || '').trim(),
+          cells: cellsPos.map(function (c) { return { v: c.v.trim(), a: offset + c.a, b: offset + c.b }; })
         });
         offset += lines[li].length + 1;
       }
-      return { records: recs, format: 'csv' };
+      return { records: recs, format: 'csv', head: head };
     }
 
     var WA1 = /^\[?\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[,\s]+(\d{1,2}:\d{2}(?::\d{2})?)\s*(?:ص|م|AM|PM)?\s*\]?\s*[-–]?\s*([^:]{1,60}):\s?/i;
@@ -265,7 +413,7 @@
         };
       } else {
         var m2 = line.match(/^([^:\n]{2,40}):\s+(.+)$/);
-        var looksLikeName = m2 && !/@/.test(m2[1]) && m2[1].trim().split(' ').length <= 5;
+        var looksLikeName = m2 && looksLikeSender(m2[1]);
         if (looksLikeName) {
           rec = {
             index: recs.length, start: offset, end: offset + line.length, raw: line,
@@ -291,6 +439,17 @@
     return { records: recs, format: 'text' };
   }
 
+  function splitCSVLinePos(line, sep) {
+    var out = [], cell = '', q = false, start = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (ch === '"') { if (q && line[i + 1] === '"') { cell += '"'; i++; } else q = !q; }
+      else if (ch === sep && !q) { out.push({ v: cell, a: start, b: i }); cell = ''; start = i + 1; }
+      else cell += ch;
+    }
+    out.push({ v: cell, a: start, b: line.length });
+    return out;
+  }
   function splitCSVLine(line, sep) {
     var out = [], cell = '', q = false;
     for (var i = 0; i < line.length; i++) {
@@ -332,6 +491,12 @@
       if (at < 1) return s;
       return s.slice(0, 2) + '•••' + s.slice(at);
     }
+    if (type === 'person_name' || type === 'doctor') return s.slice(0, 1) + '•••••';
+    if (type === 'company_name') return s.length > 3 ? s.slice(0, 3) + '••••' : s;
+    if (type === 'case_number' || type === 'power_of_attorney') return '••••' + s.slice(-2);
+    if (type === 'insurance') return s.length > 3 ? s.slice(0, 2) + '••••' : '••••';
+    if (type === 'diagnosis') return s.length > 18 ? s.slice(0, 18) + '…' : s;
+    if (type === 'test_result') return s.length > 14 ? s.slice(0, 14) + '…' : s;
     if (type === 'address' || type === 'sensitive') return s.length > 42 ? s.slice(0, 42) + '…' : s;
     if (s.length > 12) return s.slice(0, 8) + '…';
     return s;
@@ -366,6 +531,13 @@
       function isClaimed(a, b) {
         for (var i = 0; i < claimed.length; i++) {
           if (a < claimed[i][1] && b > claimed[i][0]) return true;
+        }
+        return false;
+      }
+      function dropSensitiveAt(a, b) {
+        for (var hi = hits.length - 1; hi >= 0; hi--) {
+          var hh = hits[hi];
+          if (hh.type === 'sensitive' && hh.start >= a && hh.end <= b) { hits.splice(hi, 1); return true; }
         }
         return false;
       }
@@ -404,6 +576,7 @@
         if (isClaimed(a, b)) continue;
         var digits = nm[0].replace(/\D/g, '');
         if (digits.length < 7 || digits.length > 30) continue;
+        if (/^\d{3}[\s\-]\d{3}[\s\-]\d{3}$/.test(nm[0].trim())) continue;
         var rec2 = recordAt(a);
 
         if (digits.length === 14) {
@@ -468,7 +641,7 @@
           var span = cut > 12 ? seg.slice(0, cut) : seg.slice(0, 60);
           var va = origStart, vb = origStart + span.length;
           if (isClaimed(va, vb)) continue;
-          if (!/\d/.test(span) && !/(شارع|ميدان|كمبوند|فيلا|برج|عمارة|عماره)/.test(span)) continue;
+          if (!/\d/.test(span) && !/(شارع|ميدان|كمبوند|فيلا|عمارة|عماره|شقة|شقه)/.test(span)) continue;
           push('address', span.trim(), va, vb, { confidence: 'context', note: 'من سياق الكلام' });
         }
       });
@@ -493,6 +666,67 @@
           hits.push(seenRec[key]);
         }
       });
+      /* 12.7 التسميات الصريحة: اسم المريض، رقم القضية، توكيل، تأمين، تشخيص، نتيجة */
+      LABEL_RULES.forEach(function (rule) {
+        rule.re.lastIndex = 0;
+        var m;
+        while ((m = rule.re.exec(text))) {
+          var val = (m.length > 2 ? m[2] : m[1] || '').trim();
+          if (!val || val.length < 2) continue;
+          var rel = m[0].lastIndexOf(val);
+          if (rel < 0) continue;
+          var a3 = m.index + rel, b3 = a3 + val.length;
+          if (isClaimed(a3, b3) && !dropSensitiveAt(a3, b3)) continue;
+          push(rule.type, val, a3, b3, { confidence: 'context', note: 'من التسمية اللي قبله' });
+        }
+      });
+
+      /* 12.8 أسماء بعد ألقاب: المريضة …، العميل …، د. … */
+      HONOR_RE.lastIndex = 0;
+      var hm;
+      while ((hm = HONOR_RE.exec(text))) {
+        var raw = hm[1] || '';
+        var words = raw.split(/\s+/).filter(Boolean);
+        var kept = [];
+        for (var wi = 0; wi < words.length; wi++) {
+          var wd = words[wi];
+          if (NAME_STOP.indexOf(wd) >= 0) break;
+          if (/\d/.test(wd)) break;
+          kept.push(wd);
+          if (kept.length === 4) break;
+        }
+        if (!kept.length) continue;
+        var nameVal = kept.join(' ');
+        if (nameVal.length < 3) continue;
+        var rel2 = hm[0].indexOf(raw);
+        if (rel2 < 0) continue;
+        var na = hm.index + rel2, nb = na + nameVal.length;
+        if (isClaimed(na, nb)) continue;
+        push('person_name', nameVal, na, nb, { confidence: 'context', note: 'اسم بعد لقب' });
+      }
+
+      /* 12.9 أعمدة الملفات (CSV / Excel) */
+      if (parsed.head && parsed.records.length) {
+        var colTypes = {};
+        parsed.head.forEach(function (h, ci) {
+          for (var k = 0; k < COL_MAP.length; k++) {
+            if (COL_MAP[k].re.test(h)) { colTypes[ci] = COL_MAP[k].type; break; }
+          }
+        });
+        parsed.records.forEach(function (r) {
+          if (!r.cells) return;
+          Object.keys(colTypes).forEach(function (ci) {
+            var cell = r.cells[+ci];
+            if (!cell || !cell.v) return;
+            var t = colTypes[ci];
+            var v = cell.v.trim();
+            if (v.length < 2) return;
+            if (isClaimed(cell.a, cell.b) && !dropSensitiveAt(cell.a, cell.b)) return;
+            if (['national_id', 'mobile', 'iban', 'tax_card', 'commercial_register', 'case_number', 'power_of_attorney'].indexOf(t) >= 0 && !/\d/.test(v)) return;
+            push(t, v, cell.a, cell.b, { confidence: 'full', note: 'من عمود الملف' });
+          });
+        });
+      }
     });
 
     /* ---------- 13. التجميع ---------- */
@@ -545,7 +779,9 @@
     });
 
     return {
-      sector: sector, sectorName: tpl.name,
+      sector: sector, sectorName: tpl.name, sectorShort: tpl.short,
+      identifiers: tpl.identifiers || [],
+      finding: tpl.finding || {},
       files: files.map(function (f) { return f.name; }),
       records: recordsAll.length,
       hits: hits, rejected: rejected,
@@ -567,6 +803,7 @@
     analyze: analyze, parseNID: parseNID, nidCheckDigit: nidCheckDigit,
     ibanMod97: ibanMod97, luhn: luhn, asciiDigits: asciiDigits, maskValue: maskValue,
     parseRecords: parseRecords, SECTORS: SECTORS, TYPES: TYPES, GOV: GOV,
+    SECTOR_ORDER: SECTOR_ORDER, LABEL_RULES: LABEL_RULES,
     classifyPhone: classifyPhone
   };
 });

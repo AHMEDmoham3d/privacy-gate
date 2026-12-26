@@ -1,0 +1,22 @@
+import { authed, getUser, saveUser, publicUser, json } from '../lib/store.js';
+
+const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
+
+export default async function handler(req, res) {
+  const uid = authed(req);
+  if (!uid) return json(res, 401, { error: 'auth' });
+  const user = await getUser(uid);
+  if (!user) return json(res, 401, { error: 'auth' });
+
+  if (req.method === 'GET') return json(res, 200, { user: publicUser(user) });
+
+  if (req.method === 'PATCH' || req.method === 'POST') {
+    const b = req.body || {};
+    if (SECTORS.indexOf(b.sector) >= 0) user.sector = b.sector;
+    if (typeof b.officeName === 'string') user.officeName = b.officeName.trim().slice(0, 80);
+    if (b.accountType === 'office' || b.accountType === 'individual') user.accountType = b.accountType;
+    await saveUser(user);
+    return json(res, 200, { user: publicUser(user) });
+  }
+  return json(res, 405, { error: 'method' });
+}

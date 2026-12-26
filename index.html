@@ -3,137 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بوابة الخصوصية — اعرف بياناتك بتخرج فين</title>
-<meta name="description" content="افحص ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها. الفحص بيحصل على جهازك، والملف مش بيتبعت لأي سيرفر.">
-<meta name="theme-color" content="#F7F7F5">
+<title>بوابة الخصوصية — افحص الملف قبل ما يخرج</title>
+<meta name="description" content="ارفع ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها، ومعاها المقطع اللي اتصاد منه. الفحص بيحصل على جهازك، والملف نفسه مش بيتبعت ولا بيتحفظ.">
+<meta name="theme-color" content="#F6F4EF">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap top-in">
-    <div class="brand">
-      <span class="mark" aria-hidden="true"></span>
-      <span class="brand-name">بوابة الخصوصية</span>
-      <span class="badge">نسخة تجريبية</span>
+<div id="boot" class="boot"><span class="spin" aria-hidden="true"></span> جارٍ التحميل…</div>
+
+<!-- ======================== الدخول / التسجيل ======================== -->
+<section id="view-auth" hidden>
+  <div class="auth">
+    <div class="auth-side">
+      <div class="brand big">
+        <span class="mark" aria-hidden="true"></span>
+        <span>بوابة الخصوصية</span>
+      </div>
+      <h1>اعرف اللي خارج من بياناتك قبل ما يخرج.</h1>
+      <p class="lede">ارفع ملف أو محادثة، وتعرف في دقيقة: كام رقم قومي، كام موبايل، كام تشخيص، كام توكيل — ومع كل واحدة المقطع اللي اتصادت منه عشان تتأكد بنفسك.</p>
+      <ul class="facts">
+        <li><b>الملف بيتقرأ على جهازك.</b><span>مفيش نسخة بتتبعت للسيرفر، ومفيش تخزين للنص.</span></li>
+        <li><b>مفيش موديل ذكاء اصطناعي.</b><span>قواعد + تحقق حسابي (رقم قومي بخانة تحقق، IBAN mod97).</span></li>
+        <li><b>قالب لكل قطاع.</b><span>عيادة، معمل، محاماة، محاسبة — المعرّفات ولغة التقرير بتتغير.</span></li>
+      </ul>
     </div>
-    <div class="privacy-pill">
-      <span class="dot" aria-hidden="true"></span>
-      بياناتك مش بتطلع من جهازك
+
+    <div class="auth-card">
+      <div class="seg" role="tablist">
+        <button class="seg-btn on" data-auth="login" role="tab">دخول</button>
+        <button class="seg-btn" data-auth="signup" role="tab">حساب جديد</button>
+      </div>
+
+      <form id="form-login" autocomplete="on">
+        <label class="lbl">الإيميل
+          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
+        </label>
+        <label class="lbl">الباسورد
+          <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr">
+        </label>
+        <button class="btn primary" type="submit">دخول</button>
+      </form>
+
+      <form id="form-signup" hidden autocomplete="on">
+        <label class="lbl">الإيميل
+          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
+        </label>
+        <label class="lbl">الباسورد
+          <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل" dir="ltr">
+        </label>
+
+        <div class="lbl">الحساب لمين؟
+          <div class="chips" id="type-chips" role="group">
+            <button type="button" class="chip on" data-type="individual">فرد</button>
+            <button type="button" class="chip" data-type="office">مكتب أو شركة</button>
+          </div>
+        </div>
+
+        <label class="lbl" id="office-wrap" hidden>اسم المكتب
+          <input type="text" name="officeName" placeholder="مثال: مكتب النور للمحاماة">
+        </label>
+
+        <div class="lbl">القطاع — هو اللي بيحدد القالب
+          <div class="chips wrap" id="sector-chips-signup" role="group"></div>
+        </div>
+
+        <button class="btn primary" type="submit">أنشئ الحساب</button>
+        <p class="fine">الحساب مجاني. بياناتك (السجل) بتتحفظ على حسابك انت بس — ومحدش تاني بيشوفها.</p>
+      </form>
+
+      <p class="err" id="auth-err" role="alert"></p>
     </div>
   </div>
-</header>
+</section>
 
-<main class="wrap">
-
-  <!-- ============ الشاشة الأولى ============ -->
-  <section id="step-upload">
-    <div class="hero-intro">
-      <h1>اعرف بكام رقم وحاجة حساسة خرجت من جهازك الشهر ده</h1>
-      <p class="lede">
-        ارمي ملف أو محادثة هنا. هتطلعلك في دقيقة: كام رقم قومي، كام موبايل، كام حساب، وكام حاجة حساسة ظهرت،
-        ومين اللي بعتها، ويوم كام — مع المقطع اللي الرقم اتشاف فيه عشان تتأكد بنفسك.
-      </p>
+<!-- ======================== التطبيق ======================== -->
+<section id="view-app" hidden>
+  <header class="bar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span>بوابة الخصوصية</span>
     </div>
+    <div class="bar-side">
+      <span class="pill" id="who"></span>
+      <button class="icon-btn" id="logout" title="خروج" aria-label="خروج">خروج</button>
+    </div>
+  </header>
 
-    <div class="panel">
-      <div class="field">
-        <label class="field-label">١. نوع الجهة</label>
-        <div class="chips" id="sector-chips" role="group" aria-label="نوع الجهة"></div>
-        <p class="hint" id="sector-hint"></p>
-      </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="scan" role="tab">فحص</button>
+    <button class="tab" data-tab="log" role="tab">السجل</button>
+    <button class="tab" data-tab="account" role="tab">الحساب</button>
+  </nav>
 
-      <div class="field">
-        <label class="field-label">٢. الملف أو النص</label>
+  <main class="wrap">
+    <!-- ---------- فحص ---------- -->
+    <section id="tab-scan">
+      <div class="panel" id="scan-panel">
+        <div class="panel-head">
+          <div>
+            <h2>ملف جديد</h2>
+            <p class="fine" id="sector-line"></p>
+          </div>
+          <button class="btn ghost sm" id="change-sector">غيّر القطاع</button>
+        </div>
+
         <div class="two">
           <div class="drop" id="drop" tabindex="0" role="button" aria-label="اختار ملف">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
             </svg>
-            <strong>اختار ملف</strong>
-            <span>txt · csv · xlsx · تصدير واتساب</span>
-            <input type="file" id="file-input" accept=".txt,.csv,.log,.tsv,.json,.xlsx,text/plain" multiple hidden>
+            <strong>اختار ملف أو ارميه هنا</strong>
+            <span>txt · csv · xlsx · json · تصدير واتساب</span>
+            <input type="file" id="file-input" accept=".txt,.csv,.tsv,.log,.json,.xlsx,text/plain,text/csv" multiple hidden>
           </div>
           <div class="paste">
-            <textarea id="paste-box" rows="5" placeholder="أو الصق النص هنا… (محادثة، إيميل، كشف، أي حاجة)"></textarea>
+            <textarea id="paste-box" rows="6" placeholder="أو الصق النص هنا… (محادثة، إيميل، كشف، أي حاجة)"></textarea>
           </div>
         </div>
+
         <div class="files" id="file-list" hidden></div>
-        <div class="samples">
-          <span>مش عندك ملف؟ عيّنات وهمية بالكامل (أسماء وأرقام مولّدة للعرض):</span>
-          <button class="link-btn" data-sample="hospital">جرّب بعيّنة مستشفى</button>
-          <button class="link-btn" data-sample="bank">جرّب بعيّنة بنك</button>
+
+        <div class="samples" id="samples">
+          <span>مش عندك ملف؟ عيّنة مولّدة للقطاع (أسماء وأرقام وهمية، ومكتوب عليها):</span>
+          <button class="link-btn" data-sample="__sector__">عيّنة قطاعك</button>
         </div>
+
+        <div class="privacy-note">
+          <b>البيانات بتروح فين؟</b>
+          <span>الملف بيتقرأ جوه المتصفح. النص <b>مش بيتبعت</b> لأي سيرفر ومش بيتحفظ. اللي بيتحفظ في حسابك: التاريخ، اسم الملف، والأعداد — عشان السجل والعدّاد.</span>
+        </div>
+
+        <button class="btn primary lg" id="run" disabled>افحص دلوقتي</button>
       </div>
 
-      <button class="cta" id="run" disabled>افحص دلوقتي</button>
-      <p class="fine">الفحص بيشتغل على جهازك. مفيش سيرفر بياخد الملف، ومفيش تخزين بعد ما تقفل الصفحة.</p>
-    </div>
+      <!-- ---------- التقرير ---------- -->
+      <div id="report" hidden></div>
+    </section>
 
-    <div class="strip">
-      <div><b>مفيش تسجيل</b><span>تفتح وتفحص على طول</span></div>
-      <div><b>مفيش موديل ذكاء اصطناعي</b><span>قواعد + تحقق حسابي للأرقام المصرية</span></div>
-      <div><b>مفيش تخزين</b><span>الملف بيتقرأ في المتصفح وخلاص</span></div>
-    </div>
-  </section>
-
-  <!-- ============ التقرير ============ -->
-  <section id="step-report" hidden>
-    <div class="report-head">
-      <button class="back" id="back">← فحص جديد</button>
-      <div class="report-meta" id="report-meta"></div>
-    </div>
-
-    <div class="score">
-      <div class="score-num" id="score-num">٠</div>
-      <div class="score-side">
-        <div class="score-label">عنصر حساس ظهر في الملف</div>
-        <div class="score-sub" id="score-sub"></div>
-        <div class="level" id="level"></div>
+    <!-- ---------- السجل ---------- -->
+    <section id="tab-log" hidden>
+      <div class="panel">
+        <h2>العدّاد</h2>
+        <p class="fine">كل فحص اتعمل على حسابك، بالتاريخ والأعداد. النص نفسه مش متسجل هنا.</p>
+        <div class="counters" id="counters"></div>
       </div>
-    </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>العمليات</h2>
+          <button class="btn ghost sm" id="refresh-log">تحديث</button>
+        </div>
+        <div id="log-list"></div>
+      </div>
+    </section>
 
-    <div class="risk" id="risk-box"></div>
+    <!-- ---------- الحساب ---------- -->
+    <section id="tab-account" hidden>
+      <div class="panel">
+        <h2>الحساب</h2>
+        <div class="rows" id="account-rows"></div>
+      </div>
+      <div class="panel">
+        <h2>القطاع والقالب</h2>
+        <p class="fine">القطاع بيحدد المعرّفات المهمة ولغة التقرير. تقدر تغيّره في أي وقت.</p>
+        <div class="chips wrap" id="sector-chips-account" role="group"></div>
+        <label class="lbl" id="office-edit-wrap" hidden>اسم المكتب
+          <input type="text" id="office-edit">
+        </label>
+        <button class="btn primary" id="save-account">حفظ</button>
+        <p class="msg" id="account-msg"></p>
+      </div>
+      <div class="panel">
+        <h2>حدود المنتج — بصراحة</h2>
+        <ul class="limits">
+          <li>الفحص بقواعد ورياضيات، مش موديل ذكاء اصطناعي. النتيجة ثابتة وتقدر تتأكد منها بنفسك.</li>
+          <li>اللي مش معروف بيتكتب «غير معروف» — مش بنخمّن اسم حد ولا تاريخ.</li>
+          <li>التقرير بيقول إن البيانات «مكتوبة في مكان مش مأمّن» — مش إنها «اتسرّبت». مفيش حد يعرف مين شافها.</li>
+          <li>الملفات المدعومة: txt · csv · json · xlsx (الشيت الأول). PDF و.docx و.xls القديم لأ — حوّلهم نص أو CSV.</li>
+          <li>السجل بيحفظ الأعداد واسم الملف بس. لو عايز تمسحه، قول لنا.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
 
-    <h2 class="sec-h">إيه اللي ظهر بالظبط</h2>
-    <div class="types" id="type-table"></div>
-
-    <h2 class="sec-h">مين اللي بعت</h2>
-    <div class="people" id="people"></div>
-
-    <h2 class="sec-h" id="sources-h" hidden>بالمصدر</h2>
-    <div class="people" id="sources" hidden></div>
-
-    <h2 class="sec-h">يوم بيوم</h2>
-    <div class="days" id="days"></div>
-
-    <h2 class="sec-h">اللي المفروض يحصل بدل كده</h2>
-    <div class="fixes" id="fixes"></div>
-
-    <h2 class="sec-h">الأدلة — كل حاجة بمقطعها</h2>
-    <div class="hits-head">
-      <span id="hits-count"></span>
-      <label class="toggle"><input type="checkbox" id="reveal"> إظهار الأرقام كاملة</label>
-    </div>
-    <div class="hits" id="hits"></div>
-
-    <div class="actions">
-      <button class="cta ghost" id="save-baseline">احفظ النتيجة للمقارنة</button>
-      <button class="cta ghost" id="print">طباعة / PDF</button>
-    </div>
-    <p class="fine" id="baseline-note"></p>
-
-    <div class="method">
-      <h2 class="sec-h">إزاي بنحسب — وحدودنا</h2>
-      <div id="method-body"></div>
-    </div>
-  </section>
-</main>
-
-<footer class="foot wrap">
-  <span>بوابة الخصوصية — نسخة تجريبية · <a href="matrix.html" style="color:inherit">مصفوفة التغطية</a></span>
-  <span>العداد هو الباب. التصحيح هو المنتج.</span>
-</footer>
+  <footer class="foot">
+    <span>بوابة الخصوصية — منتج من أولمي ULMI</span>
+    <span>العداد هو الباب. التصحيح هو المنتج.</span>
+  </footer>
+</section>
 
 <script src="engine.js"></script>
 <script src="xlsx.js"></script>
