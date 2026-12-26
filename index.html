@@ -134,6 +134,11 @@
           <span>الملف بيتقرأ جوه المتصفح. النص <b>مش بيتبعت</b> لأي سيرفر ومش بيتحفظ. اللي بيتحفظ في حسابك: التاريخ، اسم الملف، والأعداد — عشان السجل والعدّاد.</span>
         </div>
 
+        <label class="lbl">اسم الفحص (يظهر في السجل — اكتبه بنفسك)
+          <input type="text" id="scan-label" maxlength="60" placeholder="مثال: فحص نوفمبر — ملف العملاء">
+        </label>
+        <p class="fine">مش بنحفظ اسم الملف نفسه — بنحفظ بصمة مشفّرة للاسم والامتداد بس. الاسم اللي هتكتبه هو اللي بيظهر في السجل.</p>
+
         <button class="btn primary lg" id="run" disabled>افحص دلوقتي</button>
       </div>
 
@@ -145,13 +150,16 @@
     <section id="tab-log" hidden>
       <div class="panel">
         <h2>العدّاد</h2>
-        <p class="fine">كل فحص اتعمل على حسابك، بالتاريخ والأعداد. النص نفسه مش متسجل هنا.</p>
+        <p class="fine">كل فحص اتعمل على حسابك، بالتاريخ والأعداد. النص مش متسجل، واسم الملف نفسه مش متسجل — بصمة مشفّرة والامتداد، والاسم اللي انت كتبته.</p>
         <div class="counters" id="counters"></div>
       </div>
       <div class="panel">
         <div class="panel-head">
           <h2>العمليات</h2>
-          <button class="btn ghost sm" id="refresh-log">تحديث</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn ghost sm" id="refresh-log">تحديث</button>
+            <button class="btn ghost sm" id="clear-log">امسح السجل</button>
+          </div>
         </div>
         <div id="log-list"></div>
       </div>

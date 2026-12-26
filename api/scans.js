@@ -25,6 +25,10 @@ export default async function handler(req, res) {
       const log = await getLog(uid);
       return json(res, 200, { scans: log.scans, totals: totals(log.scans) });
     }
+    if (req.method === 'DELETE') {
+      await saveLog(uid, { scans: [] });
+      return json(res, 200, { cleared: true });
+    }
     if (req.method === 'POST') {
       const b = req.body || {};
       const total = Math.max(0, Math.min(100000, parseInt(b.total, 10) || 0));
@@ -36,11 +40,14 @@ export default async function handler(req, res) {
           if (v > 0) byType[String(k).slice(0, 40)] = Math.min(v, 100000);
         });
       }
+      /* اسم الملف نفسه ما بيتخزنش: hash + الامتداد بس، والاسم اللي المكتب بيكتبه هو اللي بيظهر. */
       const scan = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         at: new Date().toISOString(),
         sector: SECTORS.indexOf(b.sector) >= 0 ? b.sector : user.sector,
-        source: String(b.source || '').slice(0, 120),
+        label: String(b.label || '').trim().slice(0, 60),
+        sourceHash: /^[0-9a-f]{16,64}$/i.test(String(b.sourceHash || '')) ? String(b.sourceHash).toLowerCase() : '',
+        sourceExt: String(b.sourceExt || '').replace(/[^.a-z0-9]/gi, '').slice(0, 10).toLowerCase(),
         sourceKind: b.sourceKind === 'paste' ? 'paste' : 'file',
         chars: Math.min(20000000, parseInt(b.chars, 10) || 0),
         total: total, masked: masked, byType: byType

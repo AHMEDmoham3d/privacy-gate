@@ -300,23 +300,37 @@
     sendLog();
   }
 
+  async function hashNames(names) {
+    try {
+      var enc = new TextEncoder().encode(names.join('|'));
+      var buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    } catch (e) { return ''; }
+  }
+
   async function sendLog() {
     var r = state.result;
     if (!r) return;
     var byType = {};
     Object.keys(r.byType).forEach(function (t) { if (r.byType[t].total) byType[t] = r.byType[t].total; });
     var chars = state.files.reduce(function (n, f) { return n + f.text.length; }, 0);
+    var names = state.files.map(function (f) { return f.name; });
+    var first = names[0] || '';
+    var extMatch = first.match(/(\.[A-Za-z0-9]{1,8})\s*$/);
+    var labelEl = $('scan-label');
     state.logging = true;
     try {
       var res = await API.addScan({
         sector: r.sector,
-        source: r.files.join(' + ').slice(0, 120),
-        sourceKind: r.files.length === 1 && r.files[0] === 'نص ملصوق' ? 'paste' : 'file',
+        label: labelEl ? labelEl.value.trim().slice(0, 60) : '',
+        sourceHash: await hashNames(names),
+        sourceExt: names.length === 1 && first === 'نص ملصوق' ? '' : (extMatch ? extMatch[1].toLowerCase() : ''),
+        sourceKind: names.length === 1 && first === 'نص ملصوق' ? 'paste' : 'file',
         chars: chars, total: r.total, masked: r.total, byType: byType
       });
       state.lastTotals = res.totals;
       var note = $('log-note');
-      if (note) note.textContent = 'اتسجل في السجل: ' + fmtWhen(new Date().toISOString()) + ' — الأعداد واسم الملف بس.';
+      if (note) note.textContent = 'اتسجل في السجل: ' + fmtWhen(new Date().toISOString()) + ' — الأعداد والاسم اللي انت كتبته. اسم الملف نفسه مش بيتخزن (بنحفظ بصمة مشفّرة والامتداد بس).';
     } catch (e) {
       var n2 = $('log-note');
       if (n2) n2.textContent = 'الفحص تمام، بس التسجيل في السجل فشل (' + e.message + '). جرّب تحدّث من تاب السجل.';
@@ -563,10 +577,12 @@
     }
     $('log-list').innerHTML = d.scans.map(function (s) {
       var tpl = E.SECTORS[s.sector] || E.SECTORS.general;
+      var name = (s.label && s.label.trim()) ? s.label : 'فحص بدون اسم';
+      var ext = s.sourceExt ? (' · ' + s.sourceExt) : (s.sourceKind === 'paste' ? ' · نص ملصوق' : '');
       return '<div class="log-row">' +
-        '<span class="src"><bdi>' + esc(s.source || '—') + '</bdi></span>' +
+        '<span class="src"><bdi>' + esc(name) + '</bdi></span>' +
         '<span class="num">' + s.total + ' عنصر</span>' +
-        '<span class="meta">' + esc(tpl.short) + ' · ' + esc(fmtWhen(s.at)) + '</span>' +
+        '<span class="meta">' + esc(tpl.short) + ext + ' · ' + esc(fmtWhen(s.at)) + '</span>' +
         '</div>';
     }).join('');
   }
@@ -610,6 +626,16 @@
       } finally { btn.disabled = false; btn.textContent = 'حفظ'; }
     });
     $('refresh-log').addEventListener('click', loadLog);
+    var clr = $('clear-log');
+    if (clr) clr.addEventListener('click', async function () {
+      if (!confirm('هيتشال كل سجل الفحوصات على الحساب ده. الأعداد والأسماء اللي كتبتها — مش هترجع.')) return;
+      clr.disabled = true;
+      try {
+        await API.call('/api/scans', { method: 'DELETE' });
+        await loadLog();
+      } catch (e) { alert(e.message); }
+      finally { clr.disabled = false; }
+    });
   }
 
   /* ==================== بدء ==================== */
