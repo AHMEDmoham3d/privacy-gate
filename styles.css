@@ -283,3 +283,39 @@ textarea{resize:vertical;min-height:110px;line-height:1.7}
 .ans-points.dim q { color: #6b655c; }
 .ans-points.dim li { background: #FBFAF7; border-style: dashed; }
 #k-body .counters { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
+
+/* ===================== تصميم: حركة خفيفة + قراءة في نظرة ===================== */
+@keyframes pgRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > section > .panel, .ans, .learn-row, .prof-card, .doc-row, .src {
+  animation: pgRise .26s ease both;
+}
+.tab, .seg-btn, .btn, .chip { transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .16s ease; }
+.btn:active, .chip:active { transform: scale(.985); }
+@media (prefers-reduced-motion: reduce) {
+  main > section > .panel, .ans, .learn-row, .prof-card, .doc-row, .src { animation: none; }
+  .tab, .seg-btn, .btn, .chip { transition: none; }
+}
+
+/* التحذير القانوني: رمادي هادي + خط أحمر واحد — مش صندوق برتقالي */
+.warn { background: #FBFAF7; border: 1px solid #E1DCD2; border-inline-start: 3px solid #B4472B; color: #3a352e; }
+.warn b { color: #2c2925; }
+
+/* رقم كبير + رسم صغير + سطر واحد */
+.hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.hero-num { font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -1px; }
+.hero-side { flex: 1; min-width: 180px; }
+.hero-label { font-size: 15px; font-weight: 700; }
+.hero-sub { font-size: 12.5px; color: #6b655c; margin-top: 4px; }
+.spark { display: flex; align-items: flex-end; gap: 3px; height: 38px; }
+.spark span { width: 7px; background: #2c2925; border-radius: 2px; opacity: .85; }
+.spark span:last-child { background: #B4472B; opacity: 1; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-top: 14px; }
+.stat { border: 1px solid #E7E2D8; border-radius: 9px; padding: 8px 10px; background: #fff; }
+.stat b { display: block; font-size: 20px; line-height: 1.1; }
+.stat span { font-size: 12px; color: #6b655c; }
+
+.exp-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.exp-nums { display: flex; gap: 8px; flex: 1; min-width: 200px; }
+.exp-nums .stat { flex: 1; }
+.csv-pre { max-height: 220px; }

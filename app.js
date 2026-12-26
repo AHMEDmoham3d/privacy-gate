@@ -891,17 +891,34 @@
     }).join('') + '</div>';
   }
 
+  function spark(daily) {
+    if (!daily || !daily.length) return '';
+    var max = Math.max.apply(null, daily.map(function (d) { return d.n; }).concat([1]));
+    return '<div class="spark" aria-hidden="true">' + daily.map(function (d) {
+      var h = Math.max(3, Math.round(d.n / max * 34));
+      return '<span title="' + esc(d.d) + ': ' + d.n + '" style="height:' + h + 'px"></span>';
+    }).join('') + '</div>';
+  }
+
   function renderKnowledge(p, members) {
     var o = p.office;
+    var lastTxt = o.lastAt ? fmtWhen(o.lastAt) : 'لسه مفيش نشاط';
+    var hero = '<div class="hero">' +
+        '<div class="hero-num">' + o.events + '</div>' +
+        '<div class="hero-side">' +
+          '<div class="hero-label">حدث مسجل في مكتبك</div>' +
+          '<div class="hero-sub">' + o.questions + ' سؤال · ' + o.corrections + ' تصحيح · ' + o.docs + ' مستند · آخر نشاط ' + esc(lastTxt) + '</div>' +
+        '</div>' +
+        spark(o.daily) +
+      '</div>' +
+      '<p class="fine">كل رقم هنا محسوب من الأحداث المسجلة في مكتبك انت. مفيش رقم متخمن ومفيش شخصية متخيلة.</p>';
     var counters = [
-      ['أحداث مسجلة', o.events],
       ['أسئلة', o.questions],
       ['تصحيحات', o.corrections],
       ['نسبة التصحيح', o.correctionRate + '%'],
-      ['مستندات', o.docs],
-      ['فحوصات', o.scans]
+      ['مستندات', o.docs]
     ].map(function (c) {
-      return '<div class="counter"><div class="n">' + esc(c[1]) + '</div><div class="t">' + esc(c[0]) + '</div></div>';
+      return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>';
     }).join('');
 
     var people = p.people.map(function (x) {
@@ -950,8 +967,7 @@
       }).join('');
 
     $('k-body').innerHTML =
-      '<div class="panel"><div class="counters">' + counters + '</div>' +
-        '<p class="fine">كل رقم هنا محسوب من الأحداث المسجلة في مكتبك انت. مفيش رقم متخمن ومفيش شخصية متخيلة.</p></div>' +
+      '<div class="panel">' + hero + '<div class="stats">' + counters + '</div></div>' +
 
       '<div class="panel"><h2>أكتر اللي بيتسأل عنه</h2>' +
         '<p class="fine">من كلمات أسئلة الفريق نفسها، بعد شيل كلمات الوصل.</p>' +
@@ -990,11 +1006,18 @@
         '<p class="msg" id="m-msg"></p></div>' +
 
       '<div class="panel"><h2>تصدير المعرفة</h2>' +
-        '<p class="fine">«المكتب بيملك معرفته» معناها إنه يقدر يصدّرها. التصدير فيه كل حدث، وكل بروفايل، وقايمة المستندات — من غير نص المستندات نفسها.</p>' +
-        '<div class="actions">' +
-          '<button class="btn primary sm" id="exp-json">نزّل JSON</button>' +
-          '<button class="btn ghost sm" id="exp-csv">نزّل CSV</button>' +
+        '<div class="exp-row">' +
+          '<div class="exp-nums">' +
+            '<div class="stat"><b>' + o.events + '</b><span>حدث</span></div>' +
+            '<div class="stat"><b>' + p.people.length + '</b><span>شخص</span></div>' +
+            '<div class="stat"><b>' + o.docs + '</b><span>مستند</span></div>' +
+          '</div>' +
+          '<div class="actions">' +
+            '<button class="btn primary sm" id="exp-json">نزّل JSON</button>' +
+            '<button class="btn ghost sm" id="exp-csv">نزّل CSV</button>' +
+          '</div>' +
         '</div>' +
+        '<p class="fine">التصدير فيه كل حدث وكل بروفايل وقايمة المستندات — من غير نص المستندات نفسها.</p>' +
         '<pre class="csv-pre" id="exp-preview">بنجهز المعاينة…</pre>' +
         '<p class="fine" id="exp-note"></p></div>';
 
