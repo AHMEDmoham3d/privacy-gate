@@ -1547,7 +1547,8 @@
       } else if (d.limitReached) {
         holder.querySelector('.body').innerHTML = '<b>رصيد ردود الموديل خلص الشهر ده.</b><br>' + esc(d.message || '') + '<br>باقي المنتج شغال عادي: الفحص والبحث في المستندات والتصدير بلا حدود.';
       } else {
-        holder.querySelector('.body').textContent = d.text || '(رد فاضي)';
+        var clean = String(d.text || '').replace(/\*\*/g, '').replace(/^#+\s*/gm, '').replace(/^[-*]\s+/gm, '· ');
+        holder.querySelector('.body').textContent = clean || '(رد فاضي)';
         if (d.used) { state.plan = d.plan || state.plan; renderPlanMini(); }
         agentHistory.push({ role: 'agent', text: d.text || '' });
       }
