@@ -31,6 +31,24 @@
     return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + hh + ':' + mm + ' ' + ap;
   }
 
+
+  /* جمع عربي سليم: 0 «فحص»، 1 «فحص واحد»، 2 «فحصان»، 3-10 «فحوصات»، 11+ «فحصًا» */
+  var PLURAL = {
+    scans: ['فحص', 'فحص واحد', 'فحصان', 'فحوصات', 'فحصًا'],
+    docs: ['مستند', 'مستند واحد', 'مستندان', 'مستندات', 'مستندًا'],
+    questions: ['سؤال', 'سؤال واحد', 'سؤالان', 'أسئلة', 'سؤالًا'],
+    corrections: ['تصحيح', 'تصحيح واحد', 'تصحيحان', 'تصحيحات', 'تصحيحًا']
+  };
+  function countLabel(key, n) {
+    var f = PLURAL[key] || [key, key, key, key, key];
+    n = Number(n) || 0;
+    if (n === 0) return f[0];
+    if (n === 1) return f[1];
+    if (n === 2) return f[2];
+    if (n <= 10) return f[3];
+    return f[4];
+  }
+
   /* ==================== API ==================== */
   var API = {
     async call(path, opts) {
@@ -102,7 +120,10 @@
     $('view-app').hidden = false;
     $('boot').hidden = true;
     state.sector = state.user.sector || 'general';
-    $('who').textContent = (state.user.accountType === 'office' && state.user.officeName ? state.user.officeName : state.user.email) + ' · ' + E.SECTORS[state.sector].short;
+    var idName = state.user.accountType === 'office'
+      ? ((state.user.officeName || '').trim() || (state.user.name || '').trim() || 'حسابك')
+      : ((state.user.name || '').trim() || 'حسابك');
+    $('who').textContent = idName + ' · ' + E.SECTORS[state.sector].short;
     var isInd = state.user.accountType === 'individual';
     Array.prototype.forEach.call(document.querySelectorAll('.tab[data-for]'), function (b) {
       b.hidden = b.getAttribute('data-for') !== (isInd ? 'individual' : 'office');
@@ -1148,12 +1169,13 @@
       '</div>' +
       '<p class="fine">كل رقم هنا محسوب من الأحداث المسجلة في مكتبك انت. مفيش رقم متخمن ومفيش شخصية متخيلة.</p>';
     var counters = [
-      ['أسئلة', o.questions],
-      ['تصحيحات', o.corrections],
-      ['نسبة التصحيح', o.correctionRate + '%'],
-      ['مستندات', o.docs]
+      ['questions', o.questions],
+      ['corrections', o.corrections],
+      ['rate', o.correctionRate + '%'],
+      ['docs', o.docs]
     ].map(function (c) {
-      return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>';
+      var label = c[0] === 'rate' ? 'نسبة التصحيح' : countLabel(c[0], c[1]);
+      return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(label) + '</span></div>';
     }).join('');
 
     var people = p.people.map(function (x) {
@@ -1380,12 +1402,12 @@
       var d = await API.profile(state.actorId);
       var o = d.profile.office;
       box.innerHTML = [
-        ['فحوصات', o.scans],
-        ['مستندات', o.docs],
-        ['أسئلة', o.questions],
-        ['تصحيحات', o.corrections]
+        ['scans', o.scans],
+        ['docs', o.docs],
+        ['questions', o.questions],
+        ['corrections', o.corrections]
       ].map(function (c) {
-        return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>';
+        return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(countLabel(c[0], c[1])) + '</span></div>';
       }).join('');
       $('start-note').textContent = o.events
         ? 'آخر نشاط ' + fmtWhen(o.lastAt) + ' · كل رقم هنا محسوب من استخدام الحساب.'
