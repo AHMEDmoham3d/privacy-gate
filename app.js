@@ -67,7 +67,7 @@
     addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
     delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
     profile(actorId) { return API.call('/api/profile' + (actorId ? '?actorId=' + encodeURIComponent(actorId) : '')); },
-    brain(actorId) { return fetch('/api/brain' + (actorId ? '?actorId=' + encodeURIComponent(actorId) : ''), { headers: { authorization: 'Bearer ' + state.token } }); }
+    brain(actorId) { return fetch('/api/export?format=brain' + (actorId ? '&actorId=' + encodeURIComponent(actorId) : ''), { headers: { authorization: 'Bearer ' + state.token } }); }
   };
 
   /* ==================== القطاعات ==================== */
