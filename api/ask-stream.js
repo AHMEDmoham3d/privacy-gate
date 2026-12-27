@@ -6,6 +6,8 @@ import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { modelConfig, composeAnswer } from '../lib/model.js';
+import { canSpend, spend, planInfo } from '../lib/plan.js';
+import { saveUser } from '../lib/store.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
@@ -50,7 +52,7 @@ export default async function handler(req, res) {
     send({
       type: 'meta', questionId: questionId, answerId: answerId, question: q,
       answered: ans.answered, noMatch: !ans.answered, confidence: ans.confidence,
-      coverage: ans.coverage || 0, mode: 'extractive', model: cfg.enabled ? cfg.model : null,
+      coverage: ans.coverage || 0, mode: 'extractive', model: cfg.enabled ? cfg.model : null, plan: planInfo(user),
       scanned: { chunks: out.total, terms: out.terms },
       totals: t
     });
@@ -79,7 +81,11 @@ export default async function handler(req, res) {
 
     /* موديل اختياري: بيشتغل بس لو فيه مفتاح في متغير بيئة. لو فشل، الإجابة الاستخراجية بتفضل زي ما هي. */
     let modelOut = null;
-    if (cfg.enabled && points.length) {
+    if (cfg.enabled && points.length && !canSpend(user)) {
+      send({ type: 'model_limit', message: 'خلصت حركات الموديل في خطتك الشهر ده. الإجابة اللي تحت من مقاطعك نفسها — وكل حاجة تانية في المنتج شغالة عادي.', plan: planInfo(user) });
+    } else if (cfg.enabled && points.length) {
+      spend(user);
+      await saveUser(user);
       send({ type: 'step', text: 'بصيغ الإجابة بموديل من المقاطع دي…', ms: Date.now() - started });
       const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
       modelOut = await composeAnswer(q, passages, cfg);

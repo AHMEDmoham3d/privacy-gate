@@ -3,6 +3,8 @@ import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { modelConfig, composeAnswer } from '../lib/model.js';
+import { canSpend, spend, planInfo } from '../lib/plan.js';
+import { saveUser } from '../lib/store.js';
 import crypto from 'node:crypto';
 
 export default async function handler(req, res) {
@@ -26,7 +28,9 @@ export default async function handler(req, res) {
     const ans = buildAnswer(q, out);
     const cfg = modelConfig();
     let modelOut = null;
-    if (cfg.enabled && ans.points.length) {
+    if (cfg.enabled && ans.points.length && canSpend(user)) {
+      spend(user);
+      await saveUser(user);
       const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
       modelOut = await composeAnswer(q, passages, cfg);
     }
@@ -61,6 +65,7 @@ export default async function handler(req, res) {
         return { docId: r.docId, docName: r.docName, chunk: r.i, score: Math.round(r.score * 100) / 100, snippet: r.text.slice(0, 400) };
       }),
       model: modelOut ? { text: modelOut.text, model: modelOut.model, ms: modelOut.ms } : null,
+      plan: planInfo(user),
       scanned: { chunks: out.total, terms: out.terms },
       totals: t
     });

@@ -7,7 +7,7 @@
   var TOKEN_KEY = 'pg.token';
 
   var state = { token: null, user: null, sector: 'general', files: [], result: null, reveal: false, sample: false, logging: false,
-    docs: [], team: [], roles: null, owner: null, actorId: localStorage.getItem('pg.actor') || 'owner', profile: null, lastAnswer: null };
+    docs: [], team: [], roles: null, owner: null, actorId: localStorage.getItem('pg.actor') || 'owner', profile: null, lastAnswer: null, plan: null };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -154,7 +154,7 @@
       btn.disabled = true; btn.textContent = 'بيدخل…';
       try {
         var r = await API.login({ email: f.email.value, password: f.password.value });
-        state.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); state.user = r.user;
+        state.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); state.user = r.user; state.plan = r.plan || null;
         showApp();
       } catch (err) {
         $('auth-err').textContent = err.message;
@@ -176,7 +176,7 @@
           name: signupType === 'individual' ? f.personName.value : '',
           sector: signupSector
         });
-        state.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); state.user = r.user;
+        state.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); state.user = r.user; state.plan = r.plan || null;
         showApp();
       } catch (err) {
         $('auth-err').textContent = err.message;
@@ -633,6 +633,18 @@
       return '<div class="row"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>';
     }).join('');
 
+    var pl = state.plan || { plan: 'free', used: 0, limit: 30, remaining: 30 };
+    if ($('plan-stats')) {
+      $('plan-stats').innerHTML = [
+        ['الخطة', pl.plan === 'paid' ? 'مدفوعة' : 'مجانية'],
+        ['حركات مستخدمة', pl.used],
+        ['الحد الشهري', pl.limit],
+        ['الباقي', pl.remaining]
+      ].map(function (c) {
+        return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>';
+      }).join('');
+      $('plan-note').textContent = 'استخدمت ' + pl.used + ' من ' + pl.limit + ' الشهر ده. اللي بيتحسب: نداء موديل (وصوت سيرفر لما يتوصل). اللي مابيتحسبش ومفتوح للأبد: التسجيل، التعمية والفحص، البروفايل، التصدير، رفع المستندات.';
+    }
     renderSectorChips($('sector-chips-account'), u.sector, function () {});
     $('office-edit-wrap').hidden = u.accountType !== 'office';
     $('office-edit').value = u.officeName || '';
@@ -898,6 +910,13 @@
         var ol = $('ans-points');
         if (ol && ol.parentNode) ol.parentNode.insertBefore(h, ol);
       }
+    } else if (m.type === 'model_limit') {
+      setStep('حركات الموديل خلصت في خطتك — الإجابة من مقاطعك نفسها.');
+      var lim = document.createElement('div');
+      lim.className = 'warn-line';
+      lim.textContent = (m.message || '') + (m.plan ? ' (' + m.plan.used + ' من ' + m.plan.limit + ')' : '');
+      var olm = $('ans-points');
+      if (olm && olm.parentNode) olm.parentNode.insertBefore(lim, olm);
     } else if (m.type === 'model_failed') {
       setStep(m.message || 'الموديل مش راضي يرد.');
     } else if (m.type === 'sources') {
@@ -1416,6 +1435,7 @@
     try {
       var r = await API.me();
       state.user = r.user;
+      state.plan = r.plan || null;
       showApp();
     } catch (e) {
       localStorage.removeItem(TOKEN_KEY);
