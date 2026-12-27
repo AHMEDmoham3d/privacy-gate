@@ -1,5 +1,6 @@
 import { authed, getUser, saveUser, publicUser, json } from '../lib/store.js';
 import { planInfo, ensurePlan } from '../lib/plan.js';
+import { modelConfig } from '../lib/model.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 
@@ -9,7 +10,7 @@ export default async function handler(req, res) {
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 
-  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user) }); }
+  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled } }); }
 
   if (req.method === 'PATCH' || req.method === 'POST') {
     const b = req.body || {};

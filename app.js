@@ -130,6 +130,7 @@
     });
     if ($('start-agent')) $('start-agent').hidden = !isInd;
     renderPlanMini();
+    renderModelState();
     renderScanHeader();
     renderAccount();
     loadLog();
@@ -1442,6 +1443,25 @@
   }
 
 
+
+  function renderModelState() {
+    var on = !!(state.model && state.model.connected);
+    var chip = $('agent-state');
+    if (chip) {
+      chip.classList.toggle('on', on);
+      var txt = $('agent-state-text');
+      if (txt) txt.textContent = on ? 'الموديل متوصل' : 'الموديل مش متوصل';
+    }
+    var note = $('start-model-note');
+    if (note) note.textContent = on
+      ? 'الموديل متوصل بمفتاح مجاني: شروطه ممكن تسمح للمزوّد باستخدام البيانات في التدريب. الردود بتتعدّ، وباقي المنتج بلا حدود.'
+      : 'دلوقتي مفيش موديل متوصل، فمفيش أي بيانات بتخرج من الحساب.';
+    var spaceNote = $('space-model-note');
+    if (spaceNote) spaceNote.textContent = on
+      ? 'الإجابة بتتبني من جمل مستنداتك، والموديل بيصيغها. سؤالك والإجابة بيتسجلوا في طبقة التسجيل باسم الشخص اللي مختار فوق.'
+      : 'الإجابة بتتبني من جمل مستنداتك نفسها — مفيش موديل متوصل في النسخة دي، ومفيش تحكم في جهازك.';
+  }
+
   /* ==================== الوكيل: امتلك ذكاءك ==================== */
   var agentHistory = [], agentBusy = false, agentSeeded = false;
 
@@ -1495,6 +1515,7 @@
       b.addEventListener('click', function () { agentAsk(b.getAttribute('data-sugg')); });
     });
     renderPlanMini();
+    renderModelState();
   }
 
   async function agentAsk(q) {
@@ -1508,6 +1529,7 @@
     try {
       var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8) });
       if (d.plan) { state.plan = d.plan; renderPlanMini(); }
+      if (typeof d.connected === 'boolean') { state.model = { connected: d.connected }; renderModelState(); }
       var body;
       if (!d.connected) {
         body = '<b>الموديل مش متوصل.</b>\n' +
@@ -1579,6 +1601,7 @@
       var r = await API.me();
       state.user = r.user;
       state.plan = r.plan || null;
+      state.model = r.model || null;
       showApp();
     } catch (e) {
       localStorage.removeItem(TOKEN_KEY);
