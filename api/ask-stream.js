@@ -7,6 +7,8 @@ import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { modelConfig, composeAnswer } from '../lib/model.js';
 import { canSpend, spend, planInfo } from '../lib/plan.js';
+import { modelGate } from '../lib/gate.js';
+import { redact, redactPassages } from '../lib/redact.js';
 import { saveUser } from '../lib/store.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
@@ -81,15 +83,19 @@ export default async function handler(req, res) {
 
     /* موديل اختياري: بيشتغل بس لو فيه مفتاح في متغير بيئة. لو فشل، الإجابة الاستخراجية بتفضل زي ما هي. */
     let modelOut = null;
-    if (cfg.enabled && points.length && !canSpend(user)) {
+    const gate = modelGate(user, cfg);
+    if (gate.ok && points.length && !canSpend(user)) {
       send({ type: 'model_limit', message: 'خلصت حركات الموديل في خطتك الشهر ده. الإجابة اللي تحت من مقاطعك نفسها — وكل حاجة تانية في المنتج شغالة عادي.', plan: planInfo(user) });
-    } else if (cfg.enabled && points.length) {
-      spend(user);
-      await saveUser(user);
-      send({ type: 'step', text: 'بصيغ الإجابة بموديل من المقاطع دي…', ms: Date.now() - started });
-      const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
-      modelOut = await composeAnswer(q, passages, cfg);
+    } else if (gate.ok && points.length) {
+      send({ type: 'step', text: 'بعمّي المعرّفات وبصيغ الإجابة بموديل…', ms: Date.now() - started });
+      const raw = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      const safe = redactPassages(raw, user.sector);
+      const safeQ = redact(q, user.sector).text;
+      const passages = safe.passages;
+      modelOut = await composeAnswer(safeQ, passages, cfg);
       if (modelOut) {
+        spend(user);
+        await saveUser(user);
         send({ type: 'model', text: modelOut.text, model: modelOut.model, ms: modelOut.ms,
           passages: passages.map(function (p, i) { return { n: i + 1, docName: p.docName, chunk: p.chunk }; }) });
       } else {

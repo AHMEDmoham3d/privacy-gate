@@ -4,6 +4,8 @@ import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { modelConfig, composeAnswer, agentReply } from '../lib/model.js';
 import { canSpend, spend, planInfo } from '../lib/plan.js';
+import { modelGate, gateMessage } from '../lib/gate.js';
+import { redact, redactPassages } from '../lib/redact.js';
 import { saveUser } from '../lib/store.js';
 import crypto from 'node:crypto';
 
@@ -21,22 +23,27 @@ export default async function handler(req, res) {
     const team0 = await getTeam(uid);
     const actor0 = actorFrom(user, team0, (req.body || {}).actorId);
     const qid = 'q' + crypto.randomBytes(6).toString('hex');
-    if (!cfg.enabled) {
+    const gate0 = modelGate(user, cfg);
+    if (!gate0.ok) {
       await addEvents(uid, [
         makeEvent(user, actor0, { type: 'question', what: qa, ref: { questionId: qid } }),
         makeEvent(user, actor0, { type: 'answer', what: 'الموديل مش متوصل — مفيش رد', meta: { mode: 'agent', connected: false } })
       ]);
-      return json(res, 200, { mode: 'agent', connected: false, message: 'الموديل مش متوصل.', plan: planInfo(user) });
+      return json(res, 200, { mode: 'agent', connected: !!cfg.enabled, blocked: gate0.reason, message: gateMessage(gate0.reason), plan: planInfo(user) });
     }
     if (!canSpend(user)) {
       return json(res, 200, { mode: 'agent', connected: true, limitReached: true, message: 'رصيد ردود الموديل خلص الشهر ده.', plan: planInfo(user) });
     }
-    spend(user);
-    await saveUser(user);
-    const out = await agentReply(qa, (req.body || {}).history || [], cfg);
+    const safeQ = redact(qa, user.sector).text;
+    const safeHistory = (Array.isArray((req.body || {}).history) ? req.body.history : []).slice(-8).map(function (m) {
+      return { role: m && m.role, text: redact(String((m && m.text) || ''), user.sector).text };
+    });
+    const out = await agentReply(safeQ, safeHistory, cfg);
     if (!out) {
       return json(res, 200, { mode: 'agent', connected: true, failed: true, message: 'الموديل مردّش. جرّب تاني بعد شوية.', plan: planInfo(user) });
     }
+    spend(user);
+    await saveUser(user);
     await addEvents(uid, [
       makeEvent(user, actor0, { type: 'question', what: qa, ref: { questionId: qid } }),
       makeEvent(user, actor0, { type: 'answer', what: out.text.slice(0, 300), meta: { mode: 'agent', connected: true, model: out.model, ms: out.ms } })
@@ -57,13 +64,16 @@ export default async function handler(req, res) {
     const out = search(kb, q, 40);
     const ans = buildAnswer(q, out);
     const cfg = modelConfig();
+    const gate = modelGate(user, cfg);
     let modelOut = null;
-    if (cfg.enabled && ans.points.length && canSpend(user)) {
-      spend(user);
-      await saveUser(user);
-      const passages = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
-      modelOut = await composeAnswer(q, passages, cfg);
-    }
+    let modelSkipped = gate.ok ? null : gate.reason;
+    if (gate.ok && ans.points.length && canSpend(user)) {
+      const raw = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      const safe = redactPassages(raw, user.sector);
+      const safeQ = redact(q, user.sector).text;
+      modelOut = await composeAnswer(safeQ, safe.passages, cfg);
+      if (modelOut) { spend(user); await saveUser(user); } else { modelSkipped = 'model_failed'; }
+    } else if (gate.ok && !canSpend(user)) { modelSkipped = 'limit'; }
 
     const team = await getTeam(uid);
     const actor = actorFrom(user, team, (req.body || {}).actorId);
@@ -94,7 +104,8 @@ export default async function handler(req, res) {
       sources: out.results.slice(0, 6).map(function (r) {
         return { docId: r.docId, docName: r.docName, chunk: r.i, score: Math.round(r.score * 100) / 100, snippet: r.text.slice(0, 400) };
       }),
-      model: modelOut ? { text: modelOut.text, model: modelOut.model, ms: modelOut.ms } : null,
+      model: modelOut ? { text: modelOut.text, model: modelOut.model, ms: modelOut.ms, redacted: true } : null,
+      modelSkipped: modelSkipped,
       plan: planInfo(user),
       scanned: { chunks: out.total, terms: out.terms },
       totals: t

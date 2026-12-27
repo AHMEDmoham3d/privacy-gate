@@ -1086,6 +1086,24 @@
     }
   }
 
+  async function grantConsent(patch, after) {
+    try {
+      var r = await API.patchMe(patch);
+      if (r && r.model) state.model = r.model;
+      renderModelState();
+      if ($('consent-state')) $('consent-state').textContent = 'اتسجلت موافقتك على الحساب. تقدر ترجع عنها من صفحة الحساب.';
+      if (after) after();
+    } catch (e) {
+      if ($('consent-state')) $('consent-state').textContent = e.message;
+    }
+  }
+
+  function initConsent() {
+    if ($('consent-yes')) $('consent-yes').addEventListener('click', function () { grantConsent({ modelConsent: true }); });
+    if ($('consent-no')) $('consent-no').addEventListener('click', function () { grantConsent({ modelConsent: false }); });
+    if ($('optin-yes')) $('optin-yes').addEventListener('click', function () { grantConsent({ modelOptIn: true }); });
+  }
+
   function initSpace() {
     var input = $('doc-input');
     $('doc-pick').addEventListener('click', function () { input.click(); });
@@ -1444,14 +1462,22 @@
 
 
 
+  function modelOn() { return !!(state.model && state.model.connected); }
+  function modelConsented() { return !!(state.model && state.model.consent); }
+  function medicalSector() { return !!(state.user && (state.user.sector === 'clinic' || state.user.sector === 'lab')); }
+
   function renderModelState() {
-    var on = !!(state.model && state.model.connected);
+    var on = modelOn();
     var chip = $('agent-state');
     if (chip) {
-      chip.classList.toggle('on', on);
+      chip.classList.toggle('on', on && modelConsented());
       var txt = $('agent-state-text');
-      if (txt) txt.textContent = on ? 'الموديل متوصل' : 'الموديل مش متوصل';
+      if (txt) txt.textContent = !on ? 'الموديل مش متوصل' : (modelConsented() ? 'الموديل متوصل' : 'الموديل متوصل — محتاج موافقة');
     }
+    var box = $('model-consent');
+    if (box) box.hidden = !(on && !modelConsented());
+    var opt = $('model-optin');
+    if (opt) opt.hidden = !(on && modelConsented() && medicalSector() && !(state.model && state.model.optIn));
     var note = $('start-model-note');
     if (note) note.textContent = on
       ? 'الموديل متوصل بمفتاح مجاني: شروطه ممكن تسمح للمزوّد باستخدام البيانات في التدريب. الردود بتتعدّ، وباقي المنتج بلا حدود.'
@@ -1531,7 +1557,20 @@
       if (d.plan) { state.plan = d.plan; renderPlanMini(); }
       if (typeof d.connected === 'boolean') { state.model = { connected: d.connected }; renderModelState(); }
       var body;
-      if (!d.connected) {
+      if (d.blocked === 'no_consent') {
+        holder.querySelector('.body').innerHTML = '<b>محتاج موافقتك قبل أول نداء موديل.</b><br>' +
+          'المقاطع والرسائل بتتبعت لموديل Gemini من جوجل على الطبقة المجانية، وشروطها بتسمح باستخدام المحتوى لتحسين منتجاتهم ومراجعة بشرية. ' +
+          'بيانات عملاء حقيقية ممنوعة على الطبقة المجانية — ده شرط جوجل نفسه. وكل حاجة بتتبعت بتتعمى الأول.';
+        var b2 = document.createElement('div'); b2.className = 'msg-actions';
+        var okBtn = document.createElement('button');
+        okBtn.type = 'button'; okBtn.textContent = 'أوافق وأكمل';
+        okBtn.addEventListener('click', function () {
+          grantConsent({ modelConsent: true }, function () { agentAsk(q); });
+        });
+        b2.appendChild(okBtn); holder.appendChild(b2);
+      } else if (d.blocked === 'sector_extractive') {
+        holder.querySelector('.body').innerHTML = '<b>القطاع ده استخراجي افتراضيًا.</b><br>مستندات العيادة/المعمل مش بتروح لموديل إلا لو انت فعّلته. تقدر تفعّله من تبويب المساحة.';
+      } else if (!d.connected) {
         body = '<b>الموديل مش متوصل.</b>\n' +
           'الوكيل مبني بالكامل ومستني مفتاح موديل — من غير مفتاح مفيش رد، ومش هخترع رد وأقولك إنه شغل.\n' +
           'الطلب اتسجل في سجلك، ومفيش أي حاجة اتبعتت لمزوّد خارجي.';
@@ -1588,7 +1627,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart(); initAgent();
+    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart(); initAgent(); initConsent();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');

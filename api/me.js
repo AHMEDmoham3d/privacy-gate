@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 
-  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled } }); }
+  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } }); }
 
   if (req.method === 'PATCH' || req.method === 'POST') {
     const b = req.body || {};
@@ -19,8 +19,10 @@ export default async function handler(req, res) {
     if (typeof b.name === 'string') user.name = b.name.trim().slice(0, 60);
     if (b.employees != null) user.employees = Math.max(1, Math.min(500, parseInt(b.employees, 10) || 1));
     if (b.accountType === 'office' || b.accountType === 'individual') user.accountType = b.accountType;
+    if (b.modelConsent === true || b.modelConsent === false) user.modelConsent = b.modelConsent === true;
+    if (b.modelOptIn === true || b.modelOptIn === false) user.modelOptIn = b.modelOptIn === true;
     await saveUser(user);
-    return json(res, 200, { user: publicUser(user), plan: planInfo(user) });
+    return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } });
   }
   return json(res, 405, { error: 'method' });
 }
