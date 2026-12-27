@@ -125,11 +125,11 @@ textarea{resize:vertical; min-height:104px; line-height:1.6}
 .rail-foot .fine{font-size:11px; line-height:1.5}
 
 main.wrap{padding:24px 24px 40px; overflow-y:auto; min-height:0; display:block}
-main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; animation:rise .2s var(--ease) both}
+main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; min-width:0; animation:rise .2s var(--ease) both}
 @keyframes rise{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
 
 /* ---------- لوحات ---------- */
-.panel{background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:20px; display:grid; gap:16px}
+.panel{background:#fff; border:1px solid var(--line); border-radius:var(--r); padding:20px; display:grid; gap:16px; min-width:0}
 .panel-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap}
 .panel-head h2{font-size:17px}
 .two{display:grid; grid-template-columns:1fr 1fr; gap:12px}
@@ -236,10 +236,10 @@ main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; anim
 /* ---------- المساحة: السؤال والإجابة ---------- */
 .ask-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
 .kbd-hint{font-size:11px; color:var(--muted); margin-right:auto}
-.docs{display:grid; gap:8px}
-.doc-row{display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line); border-radius:var(--r); padding:8px 12px; font-size:13px}
-.doc-name{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.doc-meta{color:var(--muted); font-size:11px; white-space:nowrap}
+.docs{display:grid; gap:8px; min-width:0}
+.doc-row{display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap; min-width:0; border:1px solid var(--line); border-radius:var(--r); padding:8px 12px; font-size:13px}
+.doc-name{font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 1 auto}
+.doc-meta{color:var(--muted); font-size:11px; white-space:normal}
 .opt{border:1px solid var(--line); border-radius:var(--r); padding:0}
 .opt summary{cursor:pointer; padding:12px; font-size:13px; font-weight:600; color:var(--ink-2); list-style:none}
 .opt summary::-webkit-details-marker{display:none}
