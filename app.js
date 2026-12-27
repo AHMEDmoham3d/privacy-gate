@@ -1346,11 +1346,11 @@
     var sel = $('actor');
     if (!sel || !state.user) return;
     if (state.user.accountType === 'individual') {
-      if (sel.closest('.actor-sel')) sel.closest('.actor-sel').hidden = true;
+      if (sel.closest('.actor-sel')) { sel.closest('.actor-sel').hidden = true; sel.closest('.actor-sel').style.display = 'none'; }
       state.actorId = 'owner';
       return;
     }
-    if (sel.closest('.actor-sel')) sel.closest('.actor-sel').hidden = false;
+    if (sel.closest('.actor-sel')) { sel.closest('.actor-sel').hidden = false; sel.closest('.actor-sel').style.display = ''; }
     var ownerName = state.owner ? state.owner.name : ((state.user.officeName || '').trim() || state.user.email);
     var opts = [{ id: 'owner', name: ownerName, roleLabel: (state.roles && state.roles.owner) || 'صاحب المكتب' }]
       .concat((state.team || []).map(function (m) {

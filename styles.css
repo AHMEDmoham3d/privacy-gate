@@ -107,7 +107,7 @@ textarea{resize:vertical; min-height:104px; line-height:1.6}
 
 /* ---------- الهيكل ---------- */
 #view-app{height:100dvh; display:grid; grid-template-rows:var(--hdr) 1fr; overflow:hidden}
-.bar{display:flex; align-items:center; gap:12px; padding:0 16px; border-bottom:1px solid var(--line); background:#fff; z-index:12}
+.bar{display:flex; align-items:center; gap:12px; padding:0 16px; overflow:hidden; border-bottom:1px solid var(--line); background:#fff; z-index:12}
 .bar-side{display:flex; align-items:center; gap:8px; margin-right:auto; min-width:0}
 .pill{background:var(--surface); border-radius:999px; padding:4px 12px; font-size:12px; color:var(--ink-2); max-width:44vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .actor-sel{display:flex; align-items:center; gap:8px; min-width:0; font-size:12px; color:var(--muted)}
@@ -296,7 +296,7 @@ main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; anim
 .row.dim{color:var(--muted)}
 
 /* ---------- الوكيل: امتلك ذكاءك ---------- */
-.agent{display:grid; grid-template-rows:auto 1fr auto; height:calc(100dvh - var(--hdr) - 64px); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:#fff}
+.agent{display:grid; grid-template-rows:auto 1fr auto; min-height:0; height:calc(100dvh - var(--hdr) - 64px); border:1px solid var(--line); border-radius:var(--r); overflow:hidden; background:#fff}
 .agent-top{display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap}
 .agent-top h2{font-size:15px}
 .agent-state{display:inline-flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:var(--ink-2); background:var(--surface); border-radius:999px; padding:4px 12px; margin-right:auto}
@@ -363,7 +363,9 @@ main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; anim
   .log-row{grid-template-columns:1fr auto}
   .log-row .meta{grid-column:1 / 3}
   .score{gap:12px}
-  .agent{height:calc(100dvh - var(--hdr) - 76px)}
+  .agent{height:calc(100dvh - var(--hdr) - 96px)}
+  .agent-foot{gap:8px}
+  .agent-foot span:first-child{display:none}
   .agent-log{padding:12px}
   .agent-empty h3{font-size:17px}
   .kbd-hint{display:none}
