@@ -54,17 +54,31 @@
         </label>
 
         <div class="lbl">الحساب لمين؟
-          <div class="chips" id="type-chips" role="group">
-            <button type="button" class="chip on" data-type="individual">فرد</button>
-            <button type="button" class="chip" data-type="office">مكتب أو شركة</button>
+          <div class="paths" id="type-chips" role="group">
+            <button type="button" class="path on" data-type="office">
+              <b>مكتب · عيادة · معمل</b>
+              <span>فريق وأجهزة، والأرقام للمكتب</span>
+            </button>
+            <button type="button" class="path" data-type="individual">
+              <b>فرد — امتلك ذكاءك</b>
+              <span>عقل بيتكوّن من شغلك انت لوحدك</span>
+            </button>
           </div>
         </div>
 
-        <label class="lbl" id="office-wrap" hidden>اسم المكتب
+        <label class="lbl" id="office-wrap">اسم المكتب
           <input type="text" name="officeName" placeholder="مثال: مكتب النور للمحاماة">
         </label>
 
-        <div class="lbl">القطاع — هو اللي بيحدد القالب
+        <label class="lbl" id="office-emp-wrap">عدد الموظفين
+          <input type="number" name="employees" min="1" max="500" value="3" inputmode="numeric">
+        </label>
+
+        <label class="lbl" id="name-wrap" hidden>اسمك
+          <input type="text" name="personName" placeholder="مثال: سارة محمود">
+        </label>
+
+        <div class="lbl" id="sector-wrap">القطاع — هو اللي بيحدد القالب
           <div class="chips wrap" id="sector-chips-signup" role="group"></div>
         </div>
 
@@ -95,14 +109,44 @@
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab on" data-tab="scan" role="tab">فحص</button>
+    <button class="tab on" data-tab="start" role="tab">البداية</button>
+    <button class="tab" data-tab="scan" role="tab">فحص</button>
     <button class="tab" data-tab="space" role="tab">المساحة</button>
-    <button class="tab" data-tab="knowledge" role="tab">المعرفة</button>
+    <button class="tab" data-tab="knowledge" role="tab">امتلك ذكاءك</button>
     <button class="tab" data-tab="log" role="tab">السجل</button>
     <button class="tab" data-tab="account" role="tab">الحساب</button>
   </nav>
 
   <main class="wrap">
+    <!-- ---------- البداية ---------- -->
+    <section id="tab-start" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>ابدأ من الإضافة</h2>
+            <p class="fine" id="start-line">الإضافة هي الباب: بتشتغل على جهاز الموظف، وبتعدّ اللي بيتكتب قبل ما يتبعت.</p>
+          </div>
+          <a class="btn primary sm" href="/privacy-gate-extension.zip" download>نزّل الإضافة</a>
+        </div>
+        <div class="install">
+          <div class="step"><b>١</b><span>نزّل الملف وفك ضغطه في فولدر ثابت على الجهاز.</span></div>
+          <div class="step"><b>٢</b><span>افتح <code dir="ltr">chrome://extensions</code> وفعّل «وضع المطور».</span></div>
+          <div class="step"><b>٣</b><span>دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
+          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس أيقونة الإضافة — بتعدّ اللي فيها وبتسجل الفحص في حساب المكتب.</span></div>
+        </div>
+        <p class="fine">الإضافة مش على متجر Chrome: النشر في المتجر بيحتاج رسوم مرة واحدة، ومفيش أي مبلغ مدفوع في المنتج.</p>
+        <div class="actions">
+          <button class="btn ghost sm" id="start-scan" type="button">افحص ملف من هنا</button>
+          <button class="btn ghost sm" id="start-space" type="button">اسأل مستنداتك</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>حالة الحساب</h2>
+        <div class="stats" id="start-stats"></div>
+        <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
+      </div>
+    </section>
+
     <!-- ---------- فحص ---------- -->
     <section id="tab-scan">
       <div class="panel" id="scan-panel">
@@ -168,14 +212,17 @@
           <span>مفيش استضافة داخل مصر في النسخة المجانية — Vercel بتخزن الملفات في أمريكا. يعني بيانات عملاء أو مرضى بتخرج من مصر، وده <b>التزام قانوني</b> مش تفصيل تقني: قانون حماية البيانات الشخصية ١٥١ لسنة ٢٠٢٠ ولائحته ٨١٦ لسنة ٢٠٢٥ بيربطوا النقل بره مصر بترخيص، وبيانات المرضى أشد. <b>متحطش بيانات مرضى حقيقية هنا</b> لحد ما صاحب المنتج يقرر مكان المعالج.</span>
         </div>
 
-        <div class="drop sm" id="doc-drop" tabindex="0" role="button" aria-label="ارفع مستند">
+        <details class="opt" id="upload-opt">
+          <summary>رفع مستندات (اختياري — لو عايز تسأل ملفات عندك)</summary>
+          <div class="drop sm" id="doc-drop" tabindex="0" role="button" aria-label="ارفع مستند">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
           </svg>
           <strong>ارفع مستند أو ارميه هنا</strong>
           <span>txt · csv · md · json · xlsx · docx (حتى ٤ م.ب للملف)</span>
           <input type="file" id="doc-input" accept=".txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx" multiple hidden>
-        </div>
+          </div>
+        </details>
         <p class="msg" id="upload-note"></p>
 
         <div class="docs" id="docs-list"></div>

@@ -66,7 +66,8 @@
     team() { return API.call('/api/team'); },
     addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
     delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
-    profile() { return API.call('/api/profile'); }
+    profile(actorId) { return API.call('/api/profile' + (actorId ? '?actorId=' + encodeURIComponent(actorId) : '')); },
+    brain(actorId) { return fetch('/api/brain' + (actorId ? '?actorId=' + encodeURIComponent(actorId) : ''), { headers: { authorization: 'Bearer ' + state.token } }); }
   };
 
   /* ==================== القطاعات ==================== */
@@ -90,7 +91,7 @@
   }
 
   /* ==================== الدخول ==================== */
-  var signupType = 'individual', signupSector = 'general';
+  var signupType = 'office', signupSector = 'general';
 
   function showAuth() {
     $('view-auth').hidden = false;
@@ -108,6 +109,7 @@
     loadLog();
     loadTeam();
     loadDocs();
+    showTab('start');
   }
 
   function initAuth() {
@@ -125,14 +127,24 @@
 
     renderSectorChips($('sector-chips-signup'), signupSector, function (id) { signupSector = id; });
 
-    Array.prototype.forEach.call($('type-chips').querySelectorAll('.chip'), function (b) {
+    function applySignupType() {
+      var isOffice = signupType === 'office';
+      $('office-wrap').hidden = !isOffice;
+      $('office-emp-wrap').hidden = !isOffice;
+      $('name-wrap').hidden = isOffice;
+      $('office-wrap').querySelector('input').required = isOffice;
+      $('name-wrap').querySelector('input').required = !isOffice;
+      $('sector-wrap').hidden = false;
+    }
+    Array.prototype.forEach.call($('type-chips').querySelectorAll('.path'), function (b) {
       b.addEventListener('click', function () {
-        Array.prototype.forEach.call($('type-chips').querySelectorAll('.chip'), function (x) { x.classList.remove('on'); });
+        Array.prototype.forEach.call($('type-chips').querySelectorAll('.path'), function (x) { x.classList.remove('on'); });
         b.classList.add('on');
         signupType = b.getAttribute('data-type');
-        $('office-wrap').hidden = signupType !== 'office';
+        applySignupType();
       });
     });
+    applySignupType();
 
     $('form-login').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -158,7 +170,10 @@
       try {
         var r = await API.signup({
           email: f.email.value, password: f.password.value,
-          accountType: signupType, officeName: signupType === 'office' ? f.officeName.value : '',
+          accountType: signupType,
+          officeName: signupType === 'office' ? f.officeName.value : '',
+          employees: signupType === 'office' ? f.employees.value : 1,
+          name: signupType === 'individual' ? f.personName.value : '',
           sector: signupSector
         });
         state.token = r.token; localStorage.setItem(TOKEN_KEY, r.token); state.user = r.user;
@@ -170,7 +185,7 @@
   }
 
   /* ==================== التابات ==================== */
-  var TAB_KEYS = ['scan', 'space', 'knowledge', 'log', 'account'];
+  var TAB_KEYS = ['start', 'scan', 'space', 'knowledge', 'log', 'account'];
   function showTab(t) {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
       x.classList.toggle('on', x.getAttribute('data-tab') === t);
@@ -180,6 +195,7 @@
     if (t === 'account') renderAccount();
     if (t === 'space') loadDocs();
     if (t === 'knowledge') loadKnowledge();
+    if (t === 'start') renderStart();
   }
 
   function initTabs() {
@@ -1063,7 +1079,7 @@
   async function loadKnowledge() {
     $('k-body').innerHTML = '<p class="fine">بنحسب البروفايل من الأحداث…</p>';
     try {
-      var d = await API.profile();
+      var d = await API.profile(state.actorId);
       state.profile = d.profile;
       state.team = d.members;
       state.roles = d.roles;
@@ -1188,6 +1204,7 @@
         '</div>' + bodyHtml +
         '<p class="fine">القطاع محسوب من أحداث مكتبك انت بس — مفيش خلط بين مكاتب، ومفيش مكتب بيشوف داتا مكتب تاني.</p></div>' +
 
+      (state.user.accountType === 'individual' ? '' :
       '<div class="panel"><h2>فريق المكتب</h2>' +
         '<p class="fine">كل حدث بيتسجل باسم الشخص ودوره. اللي بتختاره فوق في «بتشتغل باسم» هو اللي بيتحسب عليه السؤال والتصحيح.</p>' +
         '<div class="docs" id="team-list">' + teamRows + '</div>' +
@@ -1196,9 +1213,14 @@
           '<label class="lbl">الدور<select id="m-role"></select></label>' +
         '</div>' +
         '<button class="btn ghost sm" id="m-add">ضيف للفريق</button>' +
-        '<p class="msg" id="m-msg"></p></div>' +
+        '<p class="msg" id="m-msg"></p></div>') +
 
-      '<div class="panel"><h2>تصدير المعرفة</h2>' +
+      '<div class="panel"><h2>اسحب عقلك</h2>' +
+        '<p class="fine">عقلك = اللي اتعلمته من استخدامك انت: أسئلتك، تصحيحاتك، والمواضيع اللي اشتغلت عليها. بينزل ملف JSON تاخده معاك على أي جهاز.</p>' +
+        '<div class="actions"><button class="btn primary sm" id="brain-btn" type="button">اسحب عقلي (JSON)</button>' +
+        '<span class="fine" id="brain-note"></span></div></div>' +
+
+      '<div class="panel"><h2>تصدير أرقام المكتب</h2>' +
         '<div class="exp-row">' +
           '<div class="exp-nums">' +
             '<div class="stat"><b>' + o.events + '</b><span>حدث</span></div>' +
@@ -1230,9 +1252,9 @@
     });
 
     var roleSel = $('m-role');
-    roleSel.innerHTML = Object.keys(state.roles || {}).filter(function (r) { return r !== 'owner'; })
+    if (roleSel) roleSel.innerHTML = Object.keys(state.roles || {}).filter(function (r) { return r !== 'owner'; })
       .map(function (r) { return '<option value="' + r + '">' + esc(state.roles[r]) + '</option>'; }).join('');
-    $('m-add').addEventListener('click', async function () {
+    if ($('m-add')) $('m-add').addEventListener('click', async function () {
       var n = $('m-name').value.trim();
       if (n.length < 2) { $('m-msg').textContent = 'اكتب الاسم.'; return; }
       try {
@@ -1243,6 +1265,7 @@
       } catch (e) { $('m-msg').textContent = e.message; }
     });
 
+    $('brain-btn').addEventListener('click', function () { downloadBrain(); });
     $('exp-json').addEventListener('click', function () { downloadExport('json'); });
     $('exp-csv').addEventListener('click', function () { downloadExport('csv'); });
     previewExport();
@@ -1296,6 +1319,12 @@
   function renderActor() {
     var sel = $('actor');
     if (!sel || !state.user) return;
+    if (state.user.accountType === 'individual') {
+      if (sel.closest('.actor-sel')) sel.closest('.actor-sel').hidden = true;
+      state.actorId = 'owner';
+      return;
+    }
+    if (sel.closest('.actor-sel')) sel.closest('.actor-sel').hidden = false;
     var ownerName = state.owner ? state.owner.name : ((state.user.officeName || '').trim() || state.user.email);
     var opts = [{ id: 'owner', name: ownerName, roleLabel: (state.roles && state.roles.owner) || 'صاحب المكتب' }]
       .concat((state.team || []).map(function (m) {
@@ -1309,6 +1338,60 @@
     }).join('');
   }
 
+  /* ==================== البداية ==================== */
+  async function renderStart() {
+    var u = state.user;
+    if (!u) return;
+    var line = $('start-line');
+    if (line) {
+      line.textContent = u.accountType === 'individual'
+        ? 'انت لوحدك هنا: عقلك بيتكوّن من استخدامك انت، ومحدش بيشوفه.'
+        : 'الإضافة هي الباب: بتشتغل على أجهزة الموظفين، وبتعدّ اللي بيتكتب قبل ما يتبعت.';
+    }
+    var box = $('start-stats');
+    if (!box) return;
+    try {
+      var d = await API.profile(state.actorId);
+      var o = d.profile.office;
+      box.innerHTML = [
+        ['فحوصات', o.scans],
+        ['مستندات', o.docs],
+        ['أسئلة', o.questions],
+        ['تصحيحات', o.corrections]
+      ].map(function (c) {
+        return '<div class="stat"><b>' + esc(c[1]) + '</b><span>' + esc(c[0]) + '</span></div>';
+      }).join('');
+      $('start-note').textContent = o.events
+        ? 'آخر نشاط ' + fmtWhen(o.lastAt) + ' · كل رقم هنا محسوب من استخدام الحساب.'
+        : 'لسه مفيش استخدام — أول ما حد يفحص أو يسأل، الأرقام دي هتتحرك.';
+    } catch (e) {
+      box.innerHTML = '<p class="empty">مقدرتش أجيب الأرقام (' + esc(e.message) + ')</p>';
+    }
+  }
+
+  async function downloadBrain() {
+    var note = $('brain-note');
+    if (note) note.textContent = 'بنجهز الملف…';
+    try {
+      var res = await API.brain(state.actorId);
+      if (!res.ok) throw new Error('التصدير فشل.');
+      var blob = await res.blob();
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'own-intelligence-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      if (note) note.textContent = 'اتنزل. الملف فيه اللي اتعلمته انت بس.';
+    } catch (e) {
+      if (note) note.textContent = e.message;
+    }
+  }
+
+  function initStart() {
+    if ($('start-scan')) $('start-scan').addEventListener('click', function () { showTab('scan'); });
+    if ($('start-space')) $('start-space').addEventListener('click', function () { showTab('space'); });
+  }
+
   /* ==================== بدء ==================== */
   function readHashPayload() {
     var h = location.hash || '';
@@ -1320,7 +1403,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge();
+    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');

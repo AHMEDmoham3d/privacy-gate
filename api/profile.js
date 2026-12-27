@@ -15,7 +15,7 @@ export default async function handler(req, res) {
     const events = await getEvents(uid);
     const team = await getTeam(uid);
     const kb = await getKb(uid);
-    const p = computeProfile(user, team, events, totals(kb));
+    const p = computeProfile(user, team, events, totals(kb), (req.query && req.query.actorId) || '');
     return json(res, 200, { profile: p, members: team.members, roles: ROLES, eventTotal: events.length });
   } catch (e) {
     return json(res, 500, { error: 'server', message: 'حصلت مشكلة في السيرفر. جرّب تاني.' });

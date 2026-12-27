@@ -9,11 +9,14 @@ export default async function handler(req, res) {
   const password = String(b.password || '');
   const accountType = b.accountType === 'office' ? 'office' : 'individual';
   const officeName = String(b.officeName || '').trim().slice(0, 80);
+  const personName = String(b.name || '').trim().slice(0, 60);
+  const employees = Math.max(1, Math.min(500, parseInt(b.employees, 10) || 1));
   const sector = SECTORS.includes(b.sector) ? b.sector : 'general';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(res, 400, { error: 'email', message: 'الإيميل مش صحيح.' });
   if (password.length < 8) return json(res, 400, { error: 'password', message: 'الباسورد لازم ٨ حروف على الأقل.' });
   if (accountType === 'office' && officeName.length < 2) return json(res, 400, { error: 'office', message: 'اكتب اسم المكتب.' });
+  if (accountType === 'individual' && personName.length < 2) return json(res, 400, { error: 'name', message: 'اكتب اسمك.' });
 
   try {
     const existing = await findUserByEmail(email);
@@ -21,7 +24,8 @@ export default async function handler(req, res) {
     const uid = newId();
     const user = {
       id: uid, email: email, pw: hashPassword(password), accountType: accountType,
-      officeName: officeName, sector: sector, createdAt: new Date().toISOString()
+      officeName: officeName, name: personName, employees: employees,
+      sector: sector, createdAt: new Date().toISOString()
     };
     await saveUser(user);
     await claimEmail(email, uid);

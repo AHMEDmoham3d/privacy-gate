@@ -14,6 +14,8 @@ export default async function handler(req, res) {
     const b = req.body || {};
     if (SECTORS.indexOf(b.sector) >= 0) user.sector = b.sector;
     if (typeof b.officeName === 'string') user.officeName = b.officeName.trim().slice(0, 80);
+    if (typeof b.name === 'string') user.name = b.name.trim().slice(0, 60);
+    if (b.employees != null) user.employees = Math.max(1, Math.min(500, parseInt(b.employees, 10) || 1));
     if (b.accountType === 'office' || b.accountType === 'individual') user.accountType = b.accountType;
     await saveUser(user);
     return json(res, 200, { user: publicUser(user) });
