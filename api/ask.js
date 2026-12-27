@@ -2,7 +2,7 @@ import { authed, getUser, json } from '../lib/store.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
-import { modelConfig, composeAnswer } from '../lib/model.js';
+import { modelConfig, composeAnswer, agentReply } from '../lib/model.js';
 import { canSpend, spend, planInfo } from '../lib/plan.js';
 import { saveUser } from '../lib/store.js';
 import crypto from 'node:crypto';
@@ -13,6 +13,36 @@ export default async function handler(req, res) {
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
+
+  if (String((req.body || {}).mode || '') === 'agent') {
+    const qa = String((req.body || {}).q || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (qa.length < 2) return json(res, 400, { error: 'q', message: 'اكتب طلبك.' });
+    const cfg = modelConfig();
+    const team0 = await getTeam(uid);
+    const actor0 = actorFrom(user, team0, (req.body || {}).actorId);
+    const qid = 'q' + crypto.randomBytes(6).toString('hex');
+    if (!cfg.enabled) {
+      await addEvents(uid, [
+        makeEvent(user, actor0, { type: 'question', what: qa, ref: { questionId: qid } }),
+        makeEvent(user, actor0, { type: 'answer', what: 'الموديل مش متوصل — مفيش رد', meta: { mode: 'agent', connected: false } })
+      ]);
+      return json(res, 200, { mode: 'agent', connected: false, message: 'الموديل مش متوصل.', plan: planInfo(user) });
+    }
+    if (!canSpend(user)) {
+      return json(res, 200, { mode: 'agent', connected: true, limitReached: true, message: 'رصيد ردود الموديل خلص الشهر ده.', plan: planInfo(user) });
+    }
+    spend(user);
+    await saveUser(user);
+    const out = await agentReply(qa, (req.body || {}).history || [], cfg);
+    if (!out) {
+      return json(res, 200, { mode: 'agent', connected: true, failed: true, message: 'الموديل مردّش. جرّب تاني بعد شوية.', plan: planInfo(user) });
+    }
+    await addEvents(uid, [
+      makeEvent(user, actor0, { type: 'question', what: qa, ref: { questionId: qid } }),
+      makeEvent(user, actor0, { type: 'answer', what: out.text.slice(0, 300), meta: { mode: 'agent', connected: true, model: out.model, ms: out.ms } })
+    ]);
+    return json(res, 200, { mode: 'agent', connected: true, text: out.text, model: out.model, ms: out.ms, plan: planInfo(user) });
+  }
 
   const q = String((req.body || {}).q || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (q.length < 2) return json(res, 400, { error: 'q', message: 'اكتب سؤال.' });

@@ -72,13 +72,12 @@
 
   /* ==================== القطاعات ==================== */
   var SECTOR_ORDER = E.SECTOR_ORDER || ['clinic', 'lab', 'law', 'accounting', 'general'];
-  var SECTOR_ICON = { clinic: '🩺', lab: '🧪', law: '⚖️', accounting: '🧾', general: '📄' };
 
   function renderSectorChips(box, current, onPick) {
     if (!box) return;
     box.innerHTML = SECTOR_ORDER.map(function (id) {
       return '<button type="button" class="chip' + (id === current ? ' on' : '') + '" data-sector="' + id + '">' +
-        (SECTOR_ICON[id] || '') + ' ' + esc(E.SECTORS[id].name) + '</button>';
+        esc(E.SECTORS[id].name) + '</button>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.chip'), function (b) {
       b.addEventListener('click', function () {
@@ -104,6 +103,12 @@
     $('boot').hidden = true;
     state.sector = state.user.sector || 'general';
     $('who').textContent = (state.user.accountType === 'office' && state.user.officeName ? state.user.officeName : state.user.email) + ' · ' + E.SECTORS[state.sector].short;
+    var isInd = state.user.accountType === 'individual';
+    Array.prototype.forEach.call(document.querySelectorAll('.tab[data-for]'), function (b) {
+      b.hidden = b.getAttribute('data-for') !== (isInd ? 'individual' : 'office');
+    });
+    if ($('start-agent')) $('start-agent').hidden = !isInd;
+    renderPlanMini();
     renderScanHeader();
     renderAccount();
     loadLog();
@@ -185,7 +190,7 @@
   }
 
   /* ==================== التابات ==================== */
-  var TAB_KEYS = ['start', 'scan', 'space', 'knowledge', 'log', 'account'];
+  var TAB_KEYS = ['start', 'scan', 'space', 'agent', 'knowledge', 'log', 'account'];
   function showTab(t) {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) {
       x.classList.toggle('on', x.getAttribute('data-tab') === t);
@@ -195,7 +200,9 @@
     if (t === 'account') renderAccount();
     if (t === 'space') loadDocs();
     if (t === 'knowledge') loadKnowledge();
+    if (t === 'agent') renderAgent();
     if (t === 'start') renderStart();
+    var wrap = document.querySelector('main.wrap'); if (wrap) wrap.scrollTop = 0;
   }
 
   function initTabs() {
@@ -1409,6 +1416,120 @@
   function initStart() {
     if ($('start-scan')) $('start-scan').addEventListener('click', function () { showTab('scan'); });
     if ($('start-space')) $('start-space').addEventListener('click', function () { showTab('space'); });
+    if ($('start-agent')) $('start-agent').addEventListener('click', function () { showTab('agent'); });
+  }
+
+
+  /* ==================== الوكيل: امتلك ذكاءك ==================== */
+  var agentHistory = [], agentBusy = false, agentSeeded = false;
+
+  function planOf() { return state.plan || {}; }
+  function renderPlanMini() {
+    var p = planOf();
+    if ($('rail-plan')) $('rail-plan').textContent = p.limit ? ('رصيد الموديل: ' + p.remaining + ' من ' + p.limit) : 'رصيد الموديل: —';
+    if ($('agent-left')) $('agent-left').textContent = p.limit ? p.remaining : '—';
+    if ($('agent-limit')) $('agent-limit').textContent = p.limit ? p.limit : '—';
+  }
+
+  function agentEmptyHtml() {
+    var sugg = ['لخّص مستنداتي في ٥ نقط', 'إيه الناقص في مستند قبل ما أبعته؟', 'اكتب لي إيميل قصير لعميل', 'رتّب أولويات شغلي النهاردة'];
+    return '<div class="agent-empty">' +
+      '<div class="eyebrow">وكيلك</div>' +
+      '<h3>اطلب أي حاجة — مش أسئلة جاهزة.</h3>' +
+      '<p>اكتب طلبك بالعربي زي ما بتحكي لحد. الوكيل بيستخدم مستنداتك وسجلك، وكل طلب بيتسجل في طبقة التسجيل باسمك.</p>' +
+      '<div class="agent-sugg">' + sugg.map(function (s) { return '<button type="button" data-sugg="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' +
+      '</div>';
+  }
+
+  function agentScroll() { var l = $('agent-log'); if (l) l.scrollTop = l.scrollHeight; }
+
+  function agentPushUser(text) {
+    var log = $('agent-log'); if (!log) return;
+    var e = log.querySelector('.agent-empty'); if (e) e.remove();
+    var d = document.createElement('div');
+    d.className = 'msg-user'; d.textContent = text; log.appendChild(d); agentScroll();
+  }
+
+  function agentPushReply(html, actions) {
+    var log = $('agent-log'); if (!log) return null;
+    var d = document.createElement('div');
+    d.className = 'msg-agent';
+    d.innerHTML = '<div class="who-line">الوكيل</div><div class="body">' + html + '</div>' +
+      (actions && actions.length ? '<div class="msg-actions">' + actions.map(function (a, i) { return '<button type="button" data-act="' + i + '">' + esc(a.label) + '</button>'; }).join('') + '</div>' : '');
+    log.appendChild(d); agentScroll();
+    if (actions && actions.length) {
+      Array.prototype.forEach.call(d.querySelectorAll('[data-act]'), function (b) {
+        b.addEventListener('click', function () { var a = actions[+b.getAttribute('data-act')]; if (a && a.run) a.run(); });
+      });
+    }
+    return d;
+  }
+
+  function renderAgent() {
+    var log = $('agent-log'); if (!log) return;
+    if (!agentSeeded) { log.innerHTML = agentEmptyHtml(); agentSeeded = true; }
+    Array.prototype.forEach.call(log.querySelectorAll('[data-sugg]'), function (b) {
+      if (b.dataset.bound) return; b.dataset.bound = '1';
+      b.addEventListener('click', function () { agentAsk(b.getAttribute('data-sugg')); });
+    });
+    renderPlanMini();
+  }
+
+  async function agentAsk(q) {
+    q = String(q || '').replace(/\s+/g, ' ').trim();
+    if (!q || agentBusy) return;
+    agentBusy = true;
+    var sendBtn = $('agent-send'); if (sendBtn) sendBtn.disabled = true;
+    agentPushUser(q);
+    agentHistory.push({ role: 'user', text: q });
+    var holder = agentPushReply('<span class="msg-note">بيبعت…</span>');
+    try {
+      var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8) });
+      if (d.plan) { state.plan = d.plan; renderPlanMini(); }
+      var body;
+      if (!d.connected) {
+        body = '<b>الموديل مش متوصل.</b>\n' +
+          'الوكيل مبني بالكامل ومستني مفتاح موديل — من غير مفتاح مفيش رد، ومش هخترع رد وأقولك إنه شغل.\n' +
+          'الطلب اتسجل في سجلك، ومفيش أي حاجة اتبعتت لمزوّد خارجي.';
+        holder.querySelector('.body').textContent = '';
+        holder.querySelector('.body').innerHTML = body.replace(/\n/g, '<br>');
+        var acts = [
+          { label: 'اسأل مستنداتك (شغال من غير موديل)', run: function () { showTab('space'); } },
+          { label: 'افحص ملف', run: function () { showTab('scan'); } }
+        ];
+        var box = document.createElement('div'); box.className = 'msg-actions';
+        acts.forEach(function (a) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; b.addEventListener('click', a.run); box.appendChild(b); });
+        holder.appendChild(box);
+      } else if (d.limitReached) {
+        holder.querySelector('.body').innerHTML = '<b>رصيد ردود الموديل خلص الشهر ده.</b><br>' + esc(d.message || '') + '<br>باقي المنتج شغال عادي: الفحص والبحث في المستندات والتصدير بلا حدود.';
+      } else {
+        holder.querySelector('.body').textContent = d.text || '(رد فاضي)';
+        if (d.used) { state.plan = d.plan || state.plan; renderPlanMini(); }
+        agentHistory.push({ role: 'agent', text: d.text || '' });
+      }
+    } catch (e) {
+      holder.querySelector('.body').innerHTML = '<b>حصلت مشكلة.</b><br>' + esc(e.message || 'جرّب تاني.');
+    }
+    agentBusy = false;
+    if (sendBtn) sendBtn.disabled = false;
+    agentScroll();
+  }
+
+  function initAgent() {
+    var form = $('agent-form'), input = $('agent-input');
+    if (!form || !input) return;
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = input.value; input.value = ''; input.style.height = 'auto';
+      agentAsk(q);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true })); }
+    });
+    input.addEventListener('input', function () {
+      input.style.height = 'auto';
+      input.style.height = Math.min(120, input.scrollHeight) + 'px';
+    });
   }
 
   /* ==================== بدء ==================== */
@@ -1422,7 +1543,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart();
+    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart(); initAgent();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');

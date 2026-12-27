@@ -103,18 +103,24 @@
         <span>بتشتغل باسم</span>
         <select id="actor"></select>
       </label>
-      <span class="pill" id="who"></span>
       <button class="icon-btn" id="logout" title="خروج" aria-label="خروج">خروج</button>
     </div>
   </header>
 
+  <div class="shell">
   <nav class="tabs" role="tablist">
-    <button class="tab on" data-tab="start" role="tab">البداية</button>
-    <button class="tab" data-tab="scan" role="tab">فحص</button>
-    <button class="tab" data-tab="space" role="tab">المساحة</button>
-    <button class="tab" data-tab="knowledge" role="tab">امتلك ذكاءك</button>
-    <button class="tab" data-tab="log" role="tab">السجل</button>
-    <button class="tab" data-tab="account" role="tab">الحساب</button>
+    <button class="tab on" data-tab="start" data-i="01" role="tab">البداية</button>
+    <button class="tab" data-tab="scan" data-i="02" role="tab">فحص</button>
+    <button class="tab" data-tab="space" data-i="03" role="tab">المساحة</button>
+    <button class="tab" data-tab="agent" data-i="04" data-for="individual" role="tab">ذكاءك</button>
+    <button class="tab" data-tab="knowledge" data-i="04" data-for="office" role="tab">المعرفة</button>
+    <button class="tab" data-tab="log" data-i="05" role="tab">السجل</button>
+    <button class="tab" data-tab="account" data-i="06" role="tab">الحساب</button>
+    <div class="rail-foot">
+      <span class="fine" id="who"></span>
+      <span class="fine" id="rail-plan"></span>
+      <span class="fine">منتج من أولمي ULMI</span>
+    </div>
   </nav>
 
   <main class="wrap">
@@ -123,25 +129,32 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h2>ابدأ من الإضافة</h2>
-            <p class="fine" id="start-line">الإضافة هي الباب: بتشتغل على جهاز الموظف، وبتعدّ اللي بيتكتب قبل ما يتبعت.</p>
+            <div class="eyebrow">البداية</div>
+            <h2>ابدأ من هنا</h2>
+            <p class="fine" id="start-line"></p>
           </div>
           <a class="btn primary sm" href="/privacy-gate-extension.zip" download>نزّل الإضافة</a>
         </div>
-        <div class="install">
-          <div class="step"><b>١</b><span>نزّل الملف وفك ضغطه في فولدر ثابت على الجهاز.</span></div>
+        <div class="steps">
+          <div class="step"><b>١</b><span>فك ضغط الملف في فولدر ثابت على الجهاز.</span></div>
           <div class="step"><b>٢</b><span>افتح <code dir="ltr">chrome://extensions</code> وفعّل «وضع المطور».</span></div>
           <div class="step"><b>٣</b><span>دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
-          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس أيقونة الإضافة — بتعدّ اللي فيها وبتسجل الفحص في حساب المكتب.</span></div>
+          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس الأيقونة — الفحص بيتسجل في حسابك.</span></div>
         </div>
-        <p class="fine">الإضافة مش على متجر Chrome: النشر في المتجر بيحتاج رسوم مرة واحدة، ومفيش أي مبلغ مدفوع في المنتج.</p>
         <div class="actions">
           <button class="btn ghost sm" id="start-scan" type="button">افحص ملف من هنا</button>
           <button class="btn ghost sm" id="start-space" type="button">اسأل مستنداتك</button>
+          <button class="btn ghost sm" id="start-agent" type="button">امتلك ذكاءك</button>
         </div>
+        <p class="fine">الإضافة مش على متجر Chrome: النشر في المتجر بيحتاج رسوم مرة واحدة، ومفيش أي مبلغ مدفوع في المنتج.</p>
       </div>
       <div class="panel">
-        <h2>حالة الحساب</h2>
+        <div class="panel-head">
+          <div>
+            <div class="eyebrow">الأرقام</div>
+            <h2>حالة الحساب</h2>
+          </div>
+        </div>
         <div class="stats" id="start-stats"></div>
         <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
       </div>
@@ -241,6 +254,32 @@
       </div>
     </section>
 
+    <!-- ---------- الوكيل: امتلك ذكاءك ---------- -->
+    <section id="tab-agent" hidden>
+      <div class="agent">
+        <div class="agent-top">
+          <div>
+            <div class="eyebrow">امتلك ذكاءك</div>
+            <h2>اطلب أي حاجة</h2>
+          </div>
+          <span class="agent-state" id="agent-state"><i></i> <span id="agent-state-text">الموديل مش متوصل</span></span>
+        </div>
+        <div class="agent-log" id="agent-log"></div>
+        <div class="agent-compose">
+          <form id="agent-form" class="agent-input" autocomplete="off">
+            <textarea id="agent-input" rows="1" placeholder="اكتب طلبك… (Enter يبعت، Shift+Enter سطر جديد)"></textarea>
+            <button class="agent-send" id="agent-send" type="submit" aria-label="إرسال">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m0 0l6-6m-6 6l6 6"/></svg>
+            </button>
+          </form>
+          <div class="agent-foot">
+            <span>ردود الموديل بتتعدّ: باقي <b id="agent-left">—</b> من <b id="agent-limit">—</b> الشهر ده. باقي المنتج بلا حدود.</span>
+            <span class="plan-mini" id="agent-plan"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ---------- المعرفة ---------- -->
     <section id="tab-knowledge" hidden>
       <div id="k-body"><p class="fine">بنحسب البروفايل…</p></div>
@@ -302,11 +341,7 @@
       </div>
     </section>
   </main>
-
-  <footer class="foot">
-    <span>بوابة الخصوصية — منتج من أولمي ULMI</span>
-    <span>العداد هو الباب. التصحيح هو المنتج.</span>
-  </footer>
+  </div>
 </section>
 
 <script src="engine.js"></script>
