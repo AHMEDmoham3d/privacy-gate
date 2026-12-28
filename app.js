@@ -128,7 +128,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tab[data-for]'), function (b) {
       b.hidden = b.getAttribute('data-for') !== (isInd ? 'individual' : 'office');
     });
-    if ($('start-agent')) $('start-agent').hidden = !isInd;
+    /* الترقيم بيتحسب من التبويبات الظاهرة — مفيش رقم مكرر ولا فجوة */
+    var visTabs = Array.prototype.filter.call(document.querySelectorAll('.tab'), function (b) { return !b.hidden; });
+    visTabs.forEach(function (b, i) { b.setAttribute('data-i', ('0' + (i + 1)).slice(-2)); });
+    if ($('start-agent')) $('start-agent').hidden = false;
     renderPlanMini();
     renderModelState();
     renderScanHeader();
@@ -739,7 +742,7 @@
       $('space-totals').textContent = t.docs + ' مستند · ' + t.chars.toLocaleString('en-US') + ' حرف · ' + t.chunks + ' مقطع مفهرس';
     }
     if (!state.docs.length) {
-      box.innerHTML = '<p class="empty">مفيش مستندات لسه. ارفع أول مستند — نص أو CSV أو Excel أو Word.</p>';
+      box.innerHTML = '<p class="empty">مفيش مستندات لسه. ارفع ملف، أو الصق نص من غير ملف — أو اسأل كلام عادي في «امتلك ذكاءك».</p>';
       return;
     }
     box.innerHTML = state.docs.map(function (d) {
@@ -1063,6 +1066,47 @@
     if (note) note.textContent = 'بيقرا الإجابة — دوس «وقّف» عشان تسكته.';
   }
 
+  /* صوت عام: بيشتغل على أي مايك — المساحة أو الوكيل */
+  function initVoiceOn(micId, targetId, noteId, onDone, label) {
+    var mic = $(micId);
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!mic) return;
+    var say = function (t) { var n = $(noteId); if (n) n.textContent = t; };
+    if (!SR) {
+      mic.addEventListener('click', function () { say('المتصفح ده مش بيدعم التعرف على الصوت. اكتب بدل ما تتكلم. (كروم بيدعمه.)'); });
+      mic.classList.add('off');
+      return;
+    }
+    var rec = null;
+    mic.addEventListener('click', function () {
+      if (rec) { try { rec.stop(); } catch (e) {} return; }
+      rec = new SR();
+      rec.lang = 'ar-EG';
+      rec.interimResults = true;
+      rec.continuous = false;
+      mic.classList.add('rec');
+      mic.textContent = 'بسمع…';
+      say('اتكلم — هكتب اللي بتقوله. الصوت بيتحول لنص عند جوجل.');
+      var finalText = '';
+      rec.onresult = function (ev) {
+        var txt = '';
+        for (var i = 0; i < ev.results.length; i++) {
+          txt += ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalText = txt;
+        }
+        var t = $(targetId);
+        if (t) { t.value = txt.trim(); t.dispatchEvent(new Event('input', { bubbles: true })); }
+      };
+      rec.onerror = function (ev) { say('الصوت مقطوع (' + (ev.error || 'خطأ') + '). ممكن تكتب بدل كده.'); };
+      rec.onend = function () {
+        rec = null;
+        mic.classList.remove('rec');
+        mic.textContent = label || 'بالصوت';
+        if (finalText.trim().length > 1 && onDone) onDone();
+      };
+    });
+  }
+
   function initVoice() {
     var mic = $('mic-btn');
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1146,6 +1190,25 @@
     var input = $('doc-input');
     $('doc-pick').addEventListener('click', function () { input.click(); });
     input.addEventListener('change', function (e) { handleDocsUpload(e.target.files); e.target.value = ''; });
+    /* الصق نص: يدخل المساحة كمستند من غير ملف */
+    var pAdd = $('paste-add');
+    if (pAdd) pAdd.addEventListener('click', async function () {
+      var ta = $('space-paste');
+      var note = $('paste-note');
+      var txt = (ta && ta.value || '').trim();
+      if (txt.length < 20) { if (note) note.textContent = 'النص قصير — ٢٠ حرف على الأقل.'; return; }
+      pAdd.disabled = true;
+      if (note) note.textContent = 'بنضيف النص…';
+      try {
+        var name = 'نص ملزوق · ' + new Date().toLocaleDateString('ar-EG');
+        await API.addDoc({ name: name, text: txt, kind: 'paste' });
+        if (ta) ta.value = '';
+        if (note) note.textContent = 'اتضاف. اسأل عليه زي أي مستند — ولو الموديل شغال هتشوف معاينة قبل أي إرسال.';
+        await loadDocs();
+      } catch (e) {
+        if (note) note.textContent = e.message || 'مقدرتش أضيف النص.';
+      } finally { pAdd.disabled = false; }
+    });
     var drop = $('doc-drop');
     ['dragenter', 'dragover'].forEach(function (ev) {
       drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('hot'); });
@@ -1496,6 +1559,16 @@
     if ($('start-scan')) $('start-scan').addEventListener('click', function () { showTab('scan'); });
     if ($('start-space')) $('start-space').addEventListener('click', function () { showTab('space'); });
     if ($('start-agent')) $('start-agent').addEventListener('click', function () { showTab('agent'); });
+    if ($('start-talk')) $('start-talk').addEventListener('click', function () {
+      showTab('agent');
+      setTimeout(function () {
+        var i = $('agent-input'); if (i) i.focus();
+        var m = $('agent-mic'); if (m) m.click();
+      }, 120);
+    });
+    initVoiceOn('agent-mic', 'agent-input', 'agent-voice-note', function () {
+      var f = $('agent-form'); if (f) f.requestSubmit();
+    }, 'بالصوت');
   }
 
 

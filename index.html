@@ -112,7 +112,7 @@
     <button class="tab on" data-tab="start" data-i="01" role="tab">البداية</button>
     <button class="tab" data-tab="scan" data-i="02" role="tab">فحص</button>
     <button class="tab" data-tab="space" data-i="03" role="tab">المساحة</button>
-    <button class="tab" data-tab="agent" data-i="04" data-for="individual" role="tab">ذكاءك</button>
+    <button class="tab" data-tab="agent" data-i="04" role="tab">ذكاءك</button>
     <button class="tab" data-tab="knowledge" data-i="04" data-for="office" role="tab">المعرفة</button>
     <button class="tab" data-tab="log" data-i="05" role="tab">السجل</button>
     <button class="tab" data-tab="account" data-i="06" role="tab">الحساب</button>
@@ -141,6 +141,7 @@
           <div class="step"><b>٤</b><span>افتح أي صفحة ودوس الأيقونة — الفحص بيتسجل في حسابك.</span></div>
         </div>
         <div class="actions">
+          <button class="btn primary sm" id="start-talk" type="button">اتكلم — قول اللي محتاجه</button>
           <button class="btn ghost sm" id="start-scan" type="button">افحص ملف من هنا</button>
           <button class="btn ghost sm" id="start-space" type="button">اسأل مستنداتك</button>
           <button class="btn ghost sm" id="start-agent" type="button">امتلك ذكاءك</button>
@@ -266,6 +267,12 @@
           <span>عيادة/معمل/محاماة: الإجابة بتتبني من جمل مستنداتك من غير موديل. لو عايز الموديل يصيغ الإجابة، ده اختيارك انت — والمقاطع بتروح معمية.</span>
           <div class="actions"><button class="btn ghost sm" id="optin-yes" type="button">شغّل الموديل على مستندات القطاع ده</button></div>
         </div>
+        <details class="opt" id="paste-opt">
+          <summary>الصق نص — من غير ملف (رسالة، إيميل، عقد، أي كلام)</summary>
+          <textarea id="space-paste" rows="5" placeholder="الصق النص هنا… وبعدها اسأل عليه زي أي مستند"></textarea>
+          <div class="actions"><button class="btn sm" id="paste-add" type="button">أضف النص للمساحة</button></div>
+          <p class="msg" id="paste-note"></p>
+        </details>
         <details class="opt" id="upload-opt">
           <summary>رفع مستندات (اختياري — لو عايز تسأل ملفات عندك)</summary>
           <div class="drop sm" id="doc-drop" tabindex="0" role="button" aria-label="ارفع مستند">
@@ -290,6 +297,7 @@
           <span class="kbd-hint">Ctrl + K من أي صفحة</span>
         </div>
         <p class="msg" id="voice-note"></p>
+        <p class="fine" id="voice-disclose">الصوت بيتحول لنص عند <b>جوجل</b> (Web Speech في كروم) قبل ما يوصلنا — والنص هو اللي بيتعمى قبل أي إرسال للموديل. لو مش عايز، اكتب بدل ما تتكلم.</p>
         <p class="fine" id="space-model-note">الإجابة بتتبني من جمل مستنداتك نفسها — مفيش موديل متوصل في النسخة دي، ومفيش تحكم في جهازك.</p>
         <div id="answer"></div>
       </div>
@@ -313,6 +321,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m0 0l6-6m-6 6l6 6"/></svg>
             </button>
           </form>
+          <div class="agent-voice">
+            <button class="btn ghost sm" id="agent-mic" type="button" title="اتكلم بدل ما تكتب">بالصوت</button>
+            <span class="fine" id="agent-voice-note">الصوت بيتحول لنص عند جوجل (Web Speech)، والنص هو اللي بيتعمى قبل الإرسال.</span>
+          </div>
           <div class="agent-foot">
             <span>Enter يبعت · Shift+Enter سطر جديد</span>
             <span>ردود الموديل: باقي <b id="agent-left">—</b> من <b id="agent-limit">—</b> الشهر ده — وباقي المنتج بلا حدود.</span>
