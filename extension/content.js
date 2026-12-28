@@ -128,7 +128,7 @@
     banner.className = 'pg-banner';
     banner.innerHTML =
       '<div class="pg-in">' +
-        '<div class="pg-top"><b>الرسالة دي فيها ' + result.total + ' عنصر حساس</b>' +
+        '<div class="pg-top"><b>الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر حساس' : ' عناصر حساسة') + '</b>' +
         '<button class="pg-x" aria-label="إغلاق">×</button></div>' +
         '<div class="pg-chips">' + chips + '</div>' +
         '<div class="pg-samples">' + samples + '</div>' +
