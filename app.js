@@ -999,7 +999,11 @@
     ansShell();
     var willModel = modelOn() && modelConsented() && !(medicalSector() && !(state.model && state.model.optIn)) && !(state.plan && state.plan.remaining === 0);
     var askBody = { q: q, actorId: state.actorId };
-    if (willModel && !state.previewOk) askBody.preview = true;
+    /* المعاينة تجبر كل سؤال، مفيش «اتوافق مرة واحدة»: كل نداء موديل قبله معاينة */
+    if (willModel) {
+      if (state.previewOk) state.previewOk = false;
+      else askBody.preview = true;
+    }
     ansState = { ctrl: new AbortController(), t0: performance.now(), ttft: null, meta: null, done: null };
     state.lastAnswer = null;
     var stop = $('ask-stop');
