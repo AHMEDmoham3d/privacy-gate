@@ -107,12 +107,36 @@
     });
   }
 
+  /* تسجيل الحدث في الحساب — الحدث بس: النوع والعدد والدومين والوقت. مفيش نص ولا قيمة. */
+  var APP = 'https://privacy-gate-lac.vercel.app';
+  var lastReport = 0;
+  function report(result, sec) {
+    if (!result || !result.total) return;
+    var now = Date.now();
+    if (now - lastReport < 30000) return;
+    lastReport = now;
+    try {
+      chrome.storage.local.get(['pg.key'], function (r) {
+        var key = r && r.pg && r.pg.key;
+        if (!key) return;
+        var byType = {};
+        (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
+        fetch(APP + '/api/scans', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-ext-key': key },
+          body: JSON.stringify({ label: 'صفحة · ' + location.hostname, sourceKind: 'page', sector: sec, total: result.total, masked: 0, byType: byType })
+        }).catch(function () {});
+      });
+    } catch (e) {}
+  }
+
   function guard(el, proceed) {
     var text = composerText(el).trim();
     if (text.length < 12 || (approved && text === approved)) { approved = null; return true; }
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
+        report(result, sec);
         showBanner(el, text, result);
       } else {
         proceed();
@@ -131,6 +155,7 @@
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
+        report(result, sec);
         e.preventDefault();
         e.stopPropagation();
         showBanner(el, text, result);
@@ -148,6 +173,7 @@
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
+        report(result, sec);
         e.preventDefault();
         e.stopPropagation();
         showBanner(el, text, result);

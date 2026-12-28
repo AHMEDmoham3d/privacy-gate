@@ -2,9 +2,10 @@
   "manifest_version": 3,
   "name": "بوابة الخصوصية — تحذير قبل الإرسال",
   "short_name": "بوابة الخصوصية",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "بيحذّرك قبل ما تبعت رقم قومي أو تشخيص أو توكيل لأي أداة ذكاء اصطناعي. كل حاجة على جهازك، ومفيش سيرفر.",
   "permissions": ["storage", "activeTab", "scripting"],
+  "host_permissions": ["https://privacy-gate-lac.vercel.app/*"],
   "action": { "default_popup": "popup.html", "default_title": "بوابة الخصوصية" },
   "content_scripts": [
     {

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { authed, getUser, saveUser, publicUser, json } from '../lib/store.js';
 import { planInfo, ensurePlan } from '../lib/plan.js';
 import { modelConfig } from '../lib/model.js';
@@ -10,7 +11,7 @@ export default async function handler(req, res) {
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 
-  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } }); }
+  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), extKeySet: !!user.extKeyHash, extKeyAt: user.extKeyAt || null, model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } }); }
 
   if (req.method === 'PATCH' || req.method === 'POST') {
     const b = req.body || {};
@@ -21,8 +22,18 @@ export default async function handler(req, res) {
     if (b.accountType === 'office' || b.accountType === 'individual') user.accountType = b.accountType;
     if (b.modelConsent === true || b.modelConsent === false) user.modelConsent = b.modelConsent === true;
     if (b.modelOptIn === true || b.modelOptIn === false) user.modelOptIn = b.modelOptIn === true;
+    let newExtKey = null;
+    if (b.extKey === true) {
+      /* مفتاح للإضافة: بيتعرض مرة واحدة، والمخزّن هاش بس. أي توليد جديد بيلغي القديم. */
+      newExtKey = 'pgx_' + user.id + '_' + crypto.randomBytes(12).toString('hex');
+      user.extKeyHash = crypto.createHash('sha256').update(newExtKey).digest('hex');
+      user.extKeyAt = new Date().toISOString();
+    }
+    if (b.extKey === false) { user.extKeyHash = null; user.extKeyAt = null; }
     await saveUser(user);
-    return json(res, 200, { user: publicUser(user), plan: planInfo(user), model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } });
+    return json(res, 200, { user: publicUser(user), plan: planInfo(user), extKey: newExtKey,
+      extKeySet: !!user.extKeyHash, extKeyAt: user.extKeyAt || null,
+      model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } });
   }
   return json(res, 405, { error: 'method' });
 }

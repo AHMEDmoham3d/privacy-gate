@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { authed, getUser, getLog, saveLog, json } from '../lib/store.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
@@ -16,8 +17,23 @@ function totals(scans) {
   return t;
 }
 
+/* الإضافة بتبعت بمفتاحها، مش بتوكن الجلسة. المفتاح شكله pgx_<uid>_<hex> والمخزّن هاشه بس. */
+async function uidFromExtKey(req) {
+  const k = String(req.headers['x-ext-key'] || '');
+  const m = /^pgx_([A-Za-z0-9]{4,40})_([0-9a-f]{24})$/.exec(k);
+  if (!m) return null;
+  const u = await getUser(m[1]);
+  if (!u || !u.extKeyHash) return null;
+  const h = crypto.createHash('sha256').update(k).digest('hex');
+  return h === u.extKeyHash ? u.id : null;
+}
+
 export default async function handler(req, res) {
-  const uid = authed(req);
+  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-headers', 'x-ext-key,content-type,authorization');
+  res.setHeader('access-control-allow-methods', 'GET,POST,DELETE,OPTIONS');
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  const uid = authed(req) || await uidFromExtKey(req);
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
@@ -50,7 +66,7 @@ export default async function handler(req, res) {
         label: String(b.label || '').trim().slice(0, 60),
         sourceHash: /^[0-9a-f]{16,64}$/i.test(String(b.sourceHash || '')) ? String(b.sourceHash).toLowerCase() : '',
         sourceExt: String(b.sourceExt || '').replace(/[^.a-z0-9]/gi, '').slice(0, 10).toLowerCase(),
-        sourceKind: b.sourceKind === 'paste' ? 'paste' : 'file',
+        sourceKind: b.sourceKind === 'paste' ? 'paste' : (b.sourceKind === 'page' ? 'page' : 'file'),
         chars: Math.min(20000000, parseInt(b.chars, 10) || 0),
         total: total, masked: masked, byType: byType
       };

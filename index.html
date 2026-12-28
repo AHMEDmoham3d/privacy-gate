@@ -138,7 +138,7 @@
           <div class="step"><b>١</b><span>فك ضغط الملف في فولدر ثابت على الجهاز.</span></div>
           <div class="step"><b>٢</b><span>افتح <code dir="ltr">chrome://extensions</code> وفعّل «وضع المطور».</span></div>
           <div class="step"><b>٣</b><span>دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
-          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس الأيقونة — الفحص بيتسجل في حسابك.</span></div>
+          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس الأيقونة — والصق <b>مفتاح الإضافة</b> من صفحة الحساب مرة واحدة عشان الفحص يتسجل هنا.</span></div>
         </div>
         <div class="actions">
           <button class="btn primary sm" id="start-talk" type="button">اتكلم — قول اللي محتاجه</button>
@@ -362,6 +362,20 @@
       <div class="panel">
         <h2>الحساب</h2>
         <div class="rows" id="account-rows"></div>
+      </div>
+      <div class="panel">
+        <h2>مفتاح الإضافة</h2>
+        <p class="fine">الإضافة على جهازك بتبعت <b>الحدث بس</b>: نوع الحساس، عدده، الدومين، والوقت — <b>مش النص ولا القيمة</b>. المفتاح بيتعرض مرة واحدة، والمخزّن عندنا هاشه بس.</p>
+        <div class="actions">
+          <button class="btn sm" id="ext-key-new" type="button">ولّد مفتاح جديد</button>
+          <button class="btn ghost sm" id="ext-key-off" type="button">إلغاء المفتاح</button>
+        </div>
+        <div class="key-row" id="ext-key-box" hidden>
+          <code dir="ltr" id="ext-key-val"></code>
+          <button class="btn ghost sm" id="ext-key-copy" type="button">انسخ</button>
+        </div>
+        <p class="msg" id="ext-key-msg"></p>
+        <p class="fine" id="ext-key-state"></p>
       </div>
       <div class="panel">
         <h2>الخطة والاستخدام</h2>

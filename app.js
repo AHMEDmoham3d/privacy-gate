@@ -1537,6 +1537,46 @@
     }
   }
 
+  /* ==================== مفتاح الإضافة ==================== */
+  function renderExtKey(set, at) {
+    var st = $('ext-key-state');
+    if (st) st.textContent = set ? ('المفتاح شغال' + (at ? ' — اتولد ' + fmtWhen(at) : '') + '. أي توليد جديد بيلغي القديم.') : 'مفيش مفتاح — الفحص من الإضافة بيظهر على الجهاز بس، مش في السجل.';
+    var off = $('ext-key-off');
+    if (off) off.disabled = !set;
+  }
+
+  function initExtKey() {
+    var nb = $('ext-key-new');
+    if (nb) nb.addEventListener('click', async function () {
+      nb.disabled = true;
+      try {
+        var r = await API.patchMe({ extKey: true });
+        var box = $('ext-key-box'), val = $('ext-key-val');
+        if (val) val.textContent = r.extKey || '';
+        if (box) box.hidden = false;
+        if ($('ext-key-msg')) $('ext-key-msg').textContent = 'انسخه دلوقتي — مش هيتعرض تاني. حطه في الإضافة: أيقونة الإضافة ← «مفتاح الحساب» ← احفظ.';
+        renderExtKey(!!r.extKey, new Date().toISOString());
+      } catch (e) {
+        if ($('ext-key-msg')) $('ext-key-msg').textContent = e.message || 'مقدرتش أولّد مفتاح.';
+      } finally { nb.disabled = false; }
+    });
+    var cp = $('ext-key-copy');
+    if (cp) cp.addEventListener('click', function () {
+      var v = $('ext-key-val');
+      if (!v) return;
+      try { navigator.clipboard.writeText(v.textContent); if ($('ext-key-msg')) $('ext-key-msg').textContent = 'اتنسخ.'; } catch (e) {}
+    });
+    var off = $('ext-key-off');
+    if (off) off.addEventListener('click', async function () {
+      try {
+        await API.patchMe({ extKey: false });
+        var box = $('ext-key-box'); if (box) box.hidden = true;
+        if ($('ext-key-msg')) $('ext-key-msg').textContent = 'المفتاح اتلغى. أي إضافة كانت بتبعت بيه بقت مرفوضة.';
+        renderExtKey(false, null);
+      } catch (e) { if ($('ext-key-msg')) $('ext-key-msg').textContent = e.message; }
+    });
+  }
+
   async function downloadBrain() {
     var note = $('brain-note');
     if (note) note.textContent = 'بنجهز الملف…';
@@ -1757,7 +1797,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initKnowledge(); initStart(); initAgent(); initConsent();
+    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initExtKey(); initKnowledge(); initStart(); initAgent(); initConsent();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');
