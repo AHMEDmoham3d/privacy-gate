@@ -7,6 +7,37 @@
   var SECTOR_KEY = 'pg.sector';
   var approved = null;      // النص اللي المستخدم وافق يبعته زي ما هو
   var banner = null;
+  var seen = {};            // ديدوب لكل رسالة: نفس الرسالة مايتسجلش قرارها مرتين
+
+  /* معرّف الرسالة: نفس النص في نفس الموقع = نفس المعرّف، فالقرار بيكمّل نفس الصف. */
+  function msgId(text) {
+    var s = location.hostname + '|' + text, h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var b = (h >>> 0).toString(36);
+    while (b.length < 7) b = '0' + b;
+    return 'm' + b;
+  }
+
+  /* تسجيل واحد لكل رسالة، وقت القرار. مفيش نص ولا قيمة — نوع وعدد ودومين وقرار. */
+  function report(result, sec, id, decision) {
+    if (!result || !result.total) return;
+    var k = id + '|' + decision;
+    if (seen[k]) return;
+    seen[k] = 1;
+    try {
+      chrome.storage.local.get(['pg.key'], function (r) {
+        var key = r && r.pg && r.pg.key;
+        if (!key) return;
+        var byType = {};
+        (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
+        var body = { host: location.hostname, sourceKind: 'page', sector: sec, total: result.total,
+          masked: 0, byType: byType, messageId: id, decision: decision };
+        try {
+          chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: body }, function () { if (chrome.runtime.lastError) {} });
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
 
   function sector(cb) {
     try {
@@ -146,7 +177,6 @@
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
         var id1 = msgId(text);
-        report(result, sec, id1, null);
         showBanner(el, text, result, id1, sec);
       } else {
         proceed();
@@ -166,7 +196,6 @@
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
         var id2 = msgId(text);
-        report(result, sec, id2, null);
         e.preventDefault();
         e.stopPropagation();
         showBanner(el, text, result, id2, sec);
@@ -185,7 +214,6 @@
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
         var id2 = msgId(text);
-        report(result, sec, id2, null);
         e.preventDefault();
         e.stopPropagation();
         showBanner(el, text, result, id2, sec);
