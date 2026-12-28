@@ -5,6 +5,8 @@
   if (!E) return;
   var R = window.PGRedact;              /* التعمية بتحصل هنا، على الجهاز */
   var SEC = 'general';                  /* القطاع مقروء قبل الحدث، عشان القرار يبقى متزامن */
+  var IDENT = null;                     /* اللي السيرفر قاله: مين ده وأنهي مكتب وأنهي سياسة */
+  var IDENT_TRIED = false;
   var approved = null;                  /* نص المستخدم وافق يبعته زي ما هو أو معمّى */
   var bypass = false;                   /* إحنا اللي بنبعت، فالشريط مايفتحش تاني */
   var banner = null;
@@ -16,14 +18,27 @@
       chrome.storage.local.get(['pg'], function (r) {
         var pg = (r && r.pg) || {};
         if (pg.sector) SEC = pg.sector;
+        if (pg.identity && pg.identity.ok) IDENT = pg.identity;
+        askIdentity();
       });
-    } catch (e) {}
+    } catch (e) { askIdentity(); }
     try {
       chrome.storage.onChanged.addListener(function (ch) {
         if (ch && ch.pg && ch.pg.newValue && ch.pg.newValue.sector) SEC = ch.pg.newValue.sector;
       });
     } catch (e) {}
   }
+  /* الهوية بتتسأل من السيرفر. لو مفيش رد، بنحذّر عام ونقول إننا مش قادرين نتأكد — مش بنفترض «فرد». */
+  function askIdentity() {
+    if (IDENT_TRIED) return;
+    IDENT_TRIED = true;
+    try {
+      chrome.runtime.sendMessage({ type: 'pg.whoami' }, function (res) {
+        if (res && res.ok && res.identity) IDENT = res.identity;
+      });
+    } catch (e) {}
+  }
+
   readCfg();
 
   function composerText(el) {
@@ -161,7 +176,8 @@
       .sort(function (a, b) { return byType[b].total - byType[a].total; });
     var chips = order.slice(0, 6).map(function (t) {
       var meta = E.TYPES[t] || { label: t };
-      return '<span class="pg-chip' + (meta.risk === 'critical' ? ' crit' : '') + '">' + esc((result.finding && result.finding[t]) || meta.label) + ' · ' + byType[t].total + '</span>';
+      var isBlocked = IDENT && IDENT.policy && (IDENT.policy.block || []).indexOf(t) >= 0;
+      return '<span class="pg-chip' + (isBlocked || meta.risk === 'critical' ? ' crit' : '') + '">' + esc((result.finding && result.finding[t]) || meta.label) + ' · ' + byType[t].total + '</span>';
     }).join('');
     var samples = result.hits.slice(0, 4).map(function (h) {
       return '<div class="pg-sample"><bdi>' + esc(h.masked) + '</bdi> <span>' + esc(E.TYPES[h.type] ? E.TYPES[h.type].label : h.type) + '</span></div>';
@@ -170,9 +186,27 @@
     banner = document.createElement('div');
     banner.setAttribute('dir', 'rtl');
     banner.className = 'pg-banner';
+    var head, fine;
+    if (!IDENT) {
+      head = 'الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر حساس' : ' عناصر حساسة');
+      fine = 'مش قادر أتأكد من حسابك دلوقتي (مفيش رد من السيرفر) — التحذير عام ومش مبني على سياسة مكتبك.';
+    } else if (IDENT.mode === 'office') {
+      var who = IDENT.member && IDENT.member.name ? IDENT.member.name : '';
+      var dept = IDENT.member && IDENT.member.department ? ' · ' + IDENT.member.department : '';
+      var blocked = 0;
+      (result.hits || []).forEach(function (h) { if ((IDENT.policy.block || []).indexOf(h.type) >= 0) blocked++; });
+      head = (blocked ? 'ممنوع يطلع بره ' + (IDENT.office ? IDENT.office.name : 'المكتب') : 'الرسالة دي فيها ' + result.total + ' عنصر حساس');
+      if (who) head += ' — ' + who + dept;
+      fine = 'سياسة ' + ((IDENT.office && IDENT.office.name) || 'المكتب') + ' (' + ((IDENT.office && IDENT.office.sectorLabel) || '') + '): ' +
+        (blocked ? blocked + ' من العناصر دي ممنوع تطلع لأداة خارجية' : 'مفيش عنصر ممنوع في السياسة، بس راجع بنفسك') + '.';
+    } else {
+      head = 'الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر من بياناتك الشخصية' : ' عناصر من بياناتك الشخصية');
+      fine = 'حساب فردي: رقمك القومي وبطاقتك وحسابك البنكي مش بيتشاركوا. التعمية بتحصل على جهازك.';
+    }
+
     banner.innerHTML =
       '<div class="pg-in">' +
-        '<div class="pg-top"><b>الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر حساس' : ' عناصر حساسة') + '</b>' +
+        '<div class="pg-top"><b>' + esc(head) + '</b>' +
         '<button class="pg-x" aria-label="إغلاق">×</button></div>' +
         '<div class="pg-chips">' + chips + '</div>' +
         '<div class="pg-samples">' + samples + '</div>' +
@@ -181,7 +215,7 @@
           '<button class="pg-btn" data-a="edit">عدّل</button>' +
           '<button class="pg-btn ghost" data-a="raw">ابعت زي ما هو</button>' +
         '</div>' +
-        '<div class="pg-fine">التعمية بتحصل على جهازك — اللي بيتبعت للحساب نوع الحساس وعدده وقرارك، مش النص.</div>' +
+        '<div class="pg-fine">' + esc(fine) + ' التعمية بتحصل على جهازك، واللي بيتبعت للحساب نوع الحساس وعدده وقرارك — مش النص.</div>' +
       '</div>';
     document.documentElement.appendChild(banner);
 

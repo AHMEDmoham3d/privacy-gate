@@ -1,20 +1,20 @@
 var APP_URL = 'https://privacy-gate-lac.vercel.app/';
 var E = window.PGEngine;
-var sel = document.getElementById('sector');
 var out = document.getElementById('out');
 var keyInput = document.getElementById('extKey');
 var keyMsg = document.getElementById('keyMsg');
 var keyState = document.getElementById('keyState');
+var idState = document.getElementById('idState');
+var who = document.getElementById('who');
+var SECTOR = 'general';
 
-/* ---------- التخزين: كائن واحد، بيتقرا وبيتكتب كامل عشان الحفظ مايمسحش الباقي ---------- */
 function readPg(cb) {
-  try {
-    chrome.storage.local.get(['pg'], function (r) { cb((r && r.pg) || {}); });
-  } catch (e) { cb({}); }
+  try { chrome.storage.local.get(['pg'], function (r) { cb((r && r.pg) || {}); }); }
+  catch (e) { cb({}); }
 }
 function writePg(patch, cb) {
   readPg(function (pg) {
-    var next = { sector: pg.sector || 'general', key: pg.key || '' };
+    var next = { key: pg.key || '', sector: pg.sector || 'general', identity: pg.identity || null, identityAt: pg.identityAt || 0 };
     Object.keys(patch || {}).forEach(function (k) { next[k] = patch[k]; });
     try { chrome.storage.local.set({ pg: next }, function () { cb && cb(next); }); }
     catch (e) { cb && cb(next); }
@@ -25,44 +25,78 @@ function paintKey(key) {
   var ok = /^pgx_[0-9a-f]{32}$/.test(String(key || ''));
   keyState.textContent = ok ? 'متوصل' : 'مش متوصل';
   keyState.className = 'state' + (ok ? ' on' : '');
-  keyMsg.textContent = ok
-    ? 'متوصل بالحساب — كل فحص وكل قرار بيتسجل في سجل المكتب.'
-    : 'الصق مفتاح الإضافة من صفحة الحساب مرة واحدة عشان الفحص يتسجل في حسابك.';
+  keyMsg.textContent = ok ? 'المفتاح محفوظ.' : 'الصق مفتاحك من صفحة الحساب.';
 }
 
+/* الهوية كلها من السيرفر — مفيش أي اختيار هنا */
+function paintIdentity(id) {
+  if (!id || !id.ok) {
+    idState.textContent = 'مش متأكد';
+    idState.className = 'state bad';
+    who.innerHTML = '<span>مفيش رد من السيرفر — التحذير هيبقى عام لحد ما يتأكد.</span>';
+    return;
+  }
+  idState.textContent = id.mode === 'office' ? 'مكتب' : 'فرد';
+  idState.className = 'state on';
+  if (id.mode === 'office') {
+    var m = id.member || {}, o = id.office || {};
+    who.innerHTML = '<b>' + esc(m.name || '') + '</b><span>' + esc(o.name || '') +
+      (m.department ? ' · ' + esc(m.department) : '') +
+      (m.roleLabel ? ' · ' + esc(m.roleLabel) : '') + '</span>';
+    SECTOR = o.sector || 'general';
+  } else {
+    var m2 = id.member || {};
+    who.innerHTML = '<b>' + esc(m2.name || 'حساب فردي') + '</b><span>حساب فردي — مفيش مكتب</span>';
+    SECTOR = 'general';
+  }
+}
+
+function askIdentity(cb) {
+  try {
+    chrome.runtime.sendMessage({ type: 'pg.whoami' }, function (res) {
+      if (res && res.ok && res.identity) { paintIdentity(res.identity); cb && cb(true); }
+      else { paintIdentity(null); cb && cb(false); }
+    });
+  } catch (e) { paintIdentity(null); cb && cb(false); }
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
 readPg(function (pg) {
-  if (pg.sector) sel.value = pg.sector;
   if (pg.key) keyInput.value = pg.key;
   paintKey(pg.key);
-});
-
-sel.addEventListener('change', function () {
-  writePg({ sector: sel.value });
+  paintIdentity(pg.identity);
+  if (pg.key) askIdentity();
 });
 
 document.getElementById('saveKey').addEventListener('click', function () {
   var k = keyInput.value.trim();
   if (!/^pgx_[0-9a-f]{32}$/.test(k)) {
-    keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب في المنتج كله مرة واحدة.';
+    keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب كله مرة واحدة.';
     keyState.textContent = 'مش متوصل';
     keyState.className = 'state';
     return;
   }
-  writePg({ key: k, sector: sel.value }, function () {
+  writePg({ key: k, identity: null, identityAt: 0 }, function () {
     paintKey(k);
-    keyMsg.textContent = 'اتحفظ — الإضافة بقت متوصلة بالحساب.';
+    keyMsg.textContent = 'اتحفظ — بسأل السيرفر انت مين…';
+    askIdentity(function (ok) {
+      keyMsg.textContent = ok ? 'اتحفظ، والسيرفر أكد حسابك.' : 'اتحفظ، بس السيرفر مردّش. جرّب «حدّث الهوية».';
+    });
   });
 });
 
 document.getElementById('clearKey').addEventListener('click', function () {
-  writePg({ key: '' }, function () {
+  writePg({ key: '', identity: null, identityAt: 0 }, function () {
     keyInput.value = '';
     paintKey('');
-    keyMsg.textContent = 'اتمسح — الفحص بيفضل شغال على جهازك، بس مفيش سجل في الحساب.';
+    paintIdentity(null);
+    keyMsg.textContent = 'اتمسح — الفحص بيفضل شغال على جهازك، ومفيش سجل في الحساب.';
   });
 });
 
-/* ---------- فحص المحدد ---------- */
+document.getElementById('refresh').addEventListener('click', function () { askIdentity(); });
+
 document.getElementById('scanSel').addEventListener('click', function () {
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
     chrome.scripting.executeScript({
@@ -71,9 +105,8 @@ document.getElementById('scanSel').addEventListener('click', function () {
     }, function (res) {
       var text = (res && res[0] && res[0].result) || '';
       if (text.trim().length < 5) { out.textContent = 'اختار نص في الصفحة الأول، وبعدين اضغط تاني.'; return; }
-      var r = E.analyze({ files: [{ name: 'محدد', text: text }], sector: sel.value });
+      var r = E.analyze({ files: [{ name: 'محدد', text: text }], sector: SECTOR });
       if (!r.total) { out.textContent = 'مفيش حاجة حساسة في النص المحدد.'; return; }
-      reportPopup(r, sel.value);
       var t = {};
       r.hits.forEach(function (h) { var l = (E.TYPES[h.type] || { label: h.type }).label; t[l] = (t[l] || 0) + 1; });
       out.innerHTML = '<b>' + r.total + ' عنصر حساس:</b><br>' +
@@ -82,39 +115,10 @@ document.getElementById('scanSel').addEventListener('click', function () {
   });
 });
 
-function reportPopup(r, sec) {
-  if (!r || !r.total) return;
-  readPg(function (pg) {
-    if (!pg.key) return;
-    var byType = {};
-    r.hits.forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
-    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-      var host = '';
-      try { host = new URL(tabs[0].url).hostname; } catch (e) {}
-      chrome.runtime.sendMessage({ type: 'pg.report', key: pg.key, body: {
-        host: host, sourceKind: 'page', sector: sec, total: r.total, masked: 0, byType: byType
-      } }, function () { if (chrome.runtime.lastError) {} });
-    });
-  });
-}
-
 document.getElementById('openApp').addEventListener('click', function () {
-  chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-    chrome.scripting.executeScript({
-      target: { tabId: tabs[0].id },
-      func: function () { return String(window.getSelection ? window.getSelection().toString() : ''); }
-    }, function (res) {
-      var text = (res && res[0] && res[0].result) || '';
-      var url = APP_URL;
-      if (text.trim()) {
-        try { url += '#pg=' + btoa(unescape(encodeURIComponent(text.slice(0, 60000)))); } catch (e) {}
-      }
-      chrome.tabs.create({ url: url });
-    });
-  });
+  chrome.tabs.create({ url: APP_URL });
 });
 
-/* رقم الإصدار ظاهر عشان تعرف اللي متسطّب فعلًا */
 try {
   var v = chrome.runtime.getManifest().version;
   if (v) document.getElementById('ver').textContent = v;

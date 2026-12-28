@@ -57,7 +57,7 @@ function identityOf(info) {
   if (isOffice) {
     out.office = { name: (u.officeName || '').trim(), sector: sector, sectorLabel: SECTOR_AR[sector] || sector };
     out.member = {
-      name: m ? m.name : ((u.officeName || '').trim() || 'صاحب المكتب'),
+      name: m ? m.name : ((u.name || '').trim() || (u.officeName || '').trim() || 'صاحب المكتب'),
       role: m ? m.role : 'owner',
       roleLabel: ROLES[m ? m.role : 'owner'] || 'صاحب المكتب',
       department: m ? (m.department || '') : ''

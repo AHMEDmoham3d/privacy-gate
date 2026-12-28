@@ -8,18 +8,21 @@
   .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
   .mark{width:18px;height:18px;border-radius:6px;background:#17140F}
   p{margin:0;font-size:12px;color:#6B655C;line-height:1.55}
-  label{font-size:12.5px;font-weight:600;display:grid;gap:5px}
-  select,button,input{font-family:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1px solid #E3DED4;background:#fff;box-sizing:border-box;width:100%}
+  button,input{font-family:inherit;font-size:13px;padding:8px 10px;border-radius:9px;border:1px solid #E3DED4;background:#fff;box-sizing:border-box;width:100%}
   button{cursor:pointer;font-weight:600}
   .primary{background:#17140F;color:#fff;border-color:#17140F}
   #out{font-size:12.5px;background:#fff;border:1px solid #E3DED4;border-radius:9px;padding:9px;min-height:20px}
   .row{display:flex;gap:6px}
   .row button{flex:1}
-  .keycard{background:#fff;border:1px solid #E3DED4;border-radius:9px;padding:10px;display:grid;gap:7px}
-  .keyhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700}
+  .card{background:#fff;border:1px solid #E3DED4;border-radius:9px;padding:10px;display:grid;gap:7px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700}
   .state{font-size:11px;font-weight:700;border:1px solid #E3DED4;border-radius:999px;padding:2px 8px;color:#6B655C;background:#FAF8F4}
   .state.on{color:#fff;background:#17140F;border-color:#17140F}
+  .state.bad{color:#A3231C;border-color:#A3231C;background:#FBEFEE}
   #extKey{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+  .who{font-size:12.5px;line-height:1.6}
+  .who b{display:block;font-size:13px}
+  .who span{color:#6B655C;font-size:11.5px}
   .ver{font-size:10.5px;color:#8A8478;text-align:center;padding-top:2px}
 </style>
 </head>
@@ -27,32 +30,28 @@
 <div class="wrap">
   <div class="brand"><span class="mark"></span> بوابة الخصوصية</div>
 
-  <div class="keycard">
-    <div class="keyhead"><span>مفتاح الحساب</span><span class="state" id="keyState">مش متوصل</span></div>
+  <div class="card">
+    <div class="head"><span>مفتاح الحساب</span><span class="state" id="keyState">مش متوصل</span></div>
     <input id="extKey" dir="ltr" placeholder="pgx_..." autocomplete="off" spellcheck="false">
     <div class="row">
       <button class="primary" id="saveKey">احفظ المفتاح</button>
       <button id="clearKey">امسحه</button>
     </div>
-    <p id="keyMsg">الصق مفتاح الإضافة من صفحة الحساب مرة واحدة عشان الفحص يتسجل في حسابك.</p>
+    <p id="keyMsg">الصق مفتاحك من صفحة الحساب. السيرفر هو اللي بيقول انت مين.</p>
   </div>
 
-  <label>القطاع
-    <select id="sector">
-      <option value="clinic">عيادة</option>
-      <option value="lab">معمل</option>
-      <option value="law">محاماة</option>
-      <option value="accounting">محاسبة</option>
-      <option value="general">عام</option>
-    </select>
-  </label>
+  <div class="card">
+    <div class="head"><span>الحساب</span><span class="state" id="idState">—</span></div>
+    <div class="who" id="who"><span>لسه مفيش رد من السيرفر.</span></div>
+    <button id="refresh">حدّث الهوية</button>
+  </div>
 
   <div class="row">
     <button id="scanSel">افحص المحدد</button>
     <button id="openApp">افتح المنتج</button>
   </div>
   <div id="out">مفيش فحص لسه.</div>
-  <p class="ver">الإصدار <span id="ver">0.3.1</span> · الفحص والتعمية على جهازك، المفتاح للسجل بس</p>
+  <p class="ver">الإصدار <span id="ver">0.4.0</span> · الفحص والتعمية على جهازك</p>
 </div>
 <script src="engine.js"></script>
 <script src="popup.js"></script>
