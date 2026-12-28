@@ -204,6 +204,7 @@ main.wrap > section{display:block; max-width:var(--max); margin-inline:auto; min
 .panel-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px 24px; flex-wrap:wrap}
 .panel-head > div:first-child{flex:1 1 320px; min-width:0; display:grid; gap:8px}
 .panel-head > .btn,.panel-head > a.btn,.panel-head > .actions{flex:none}
+.sector-change{justify-self:start; margin-top:4px}
 .panel-head .fine{max-width:66ch}
 .head-tight{justify-content:flex-start}
 .two{display:grid; grid-template-columns:1fr 1fr; gap:24px}
@@ -488,11 +489,13 @@ main.wrap > section{display:block; max-width:var(--max); margin-inline:auto; min
   .bar{padding:0 var(--pad); gap:10px}
   .brand{font-size:14px}
   .actor-sel select{max-width:38vw}
-  .tabs{gap:18px}
-  .tab{font-size:13px}
+  .tabs{gap:10px 18px; flex-wrap:wrap; height:auto; min-height:var(--nav); padding-block:10px; overflow:visible; align-items:center}
+  .tab{font-size:13px; padding-block:6px}
+  .tab::after{bottom:0}
   .tab::before{display:none}
   .rail-foot{display:none}
   main.wrap{padding-bottom:48px}
+  .shell{grid-template-rows:auto 1fr}
   .panel{padding-block:var(--band)}
   .two{grid-template-columns:1fr}
   .steps{grid-template-columns:1fr 1fr}
