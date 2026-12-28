@@ -923,6 +923,7 @@
     } else if (m.type === 'closest') {
       appendPoint(m, 'closest');
     } else if (m.type === 'model') {
+      if (m.plan) { state.plan = m.plan; renderPlanMini(); }
       var mb = $('ans-model');
       var badge = $('ans-badge');
       if (badge) badge.textContent = 'إجابة مصوغة من موديل، من مقاطعك دي بس';
@@ -948,6 +949,8 @@
       if (olm && olm.parentNode) olm.parentNode.insertBefore(lim, olm);
     } else if (m.type === 'model_failed') {
       setStep(m.message || 'الموديل مش راضي يرد.');
+    } else if (m.type === 'done' && m.plan) {
+      state.plan = m.plan; renderPlanMini();
     } else if (m.type === 'sources') {
       renderSources(m.sources, ansState.meta && ansState.meta.scanned);
     } else if (m.type === 'done') {
@@ -1464,7 +1467,7 @@
 
   function modelOn() { return !!(state.model && state.model.connected); }
   function modelConsented() { return !!(state.model && state.model.consent); }
-  function medicalSector() { return !!(state.user && (state.user.sector === 'clinic' || state.user.sector === 'lab')); }
+  function medicalSector() { return !!(state.user && ['clinic', 'lab', 'law'].indexOf(state.user.sector) >= 0); }
 
   function renderModelState() {
     var on = modelOn();

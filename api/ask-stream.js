@@ -96,7 +96,7 @@ export default async function handler(req, res) {
       if (modelOut) {
         spend(user);
         await saveUser(user);
-        send({ type: 'model', text: modelOut.text, model: modelOut.model, ms: modelOut.ms,
+        send({ type: 'model', text: modelOut.text, model: modelOut.model, ms: modelOut.ms, plan: planInfo(user),
           passages: passages.map(function (p, i) { return { n: i + 1, docName: p.docName, chunk: p.chunk }; }) });
       } else {
         send({ type: 'model_failed', message: 'الموديل مش راضي يرد — الإجابة اللي تحت من المقاطع نفسها.' });
@@ -116,7 +116,7 @@ export default async function handler(req, res) {
       })
     ]);
 
-    send({ type: 'done', questionId: questionId, answerId: answerId, ms: Date.now() - started, answered: ans.answered });
+    send({ type: 'done', questionId: questionId, answerId: answerId, ms: Date.now() - started, answered: ans.answered, plan: planInfo(user) });
     res.end();
   } catch (e) {
     send({ type: 'error', error: 'server', message: 'حصلت مشكلة في السيرفر. جرّب تاني.' });
