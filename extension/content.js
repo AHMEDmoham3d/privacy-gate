@@ -3,6 +3,7 @@
   'use strict';
   var E = window.PGEngine;
   if (!E) return;
+  var R = window.PGRedact;   /* التعمية بتحصل هنا، على الجهاز */
   var SECTOR_KEY = 'pg.sector';
   var approved = null;      // النص اللي المستخدم وافق يبعته زي ما هو
   var banner = null;
@@ -55,8 +56,32 @@
     banner = null;
   }
 
-  function showBanner(el, text, result) {
+  function ensureCss() {
+    if (document.getElementById('pg-style')) return;
+    var st = document.createElement('style');
+    st.id = 'pg-style';
+    st.textContent =
+      '.pg-banner{position:fixed;inset-inline:0;bottom:16px;z-index:2147483000;display:flex;justify-content:center;pointer-events:none}' +
+      '.pg-banner .pg-in{pointer-events:auto;width:min(560px,calc(100vw - 24px));background:#fff;border:1px solid #E2E2E2;border-radius:2px;box-shadow:0 8px 24px rgba(0,0,0,.10);padding:14px 16px;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111}' +
+      '.pg-banner .pg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}' +
+      '.pg-banner .pg-x{border:0;background:transparent;font-size:18px;line-height:1;cursor:pointer;color:#666}' +
+      '.pg-banner .pg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}' +
+      '.pg-banner .pg-chip{font-size:11.5px;padding:3px 8px;border:1px solid #E2E2E2;border-radius:2px;background:#FAFAFA}' +
+      '.pg-banner .pg-chip.crit{border-color:#C0392B;color:#C0392B}' +
+      '.pg-banner .pg-samples{display:grid;gap:4px;margin-bottom:10px}' +
+      '.pg-banner .pg-sample{font-size:11.5px;color:#444;display:flex;gap:8px;align-items:baseline}' +
+      '.pg-banner .pg-sample span{color:#888}' +
+      '.pg-banner .pg-actions{display:flex;gap:8px;flex-wrap:wrap}' +
+      '.pg-banner .pg-btn{font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 12px;border:1px solid #E2E2E2;background:#fff;border-radius:2px;cursor:pointer}' +
+      '.pg-banner .pg-btn.primary{background:#111;border-color:#111;color:#fff}' +
+      '.pg-banner .pg-btn.ghost{background:transparent;color:#666}' +
+      '.pg-banner .pg-fine{font-size:10.5px;color:#888;margin-top:9px}';
+    document.documentElement.appendChild(st);
+  }
+
+  function showBanner(el, text, result, id, sec) {
     hideBanner();
+    ensureCss();
     var byType = result.byType, order = Object.keys(byType).filter(function (t) { return byType[t].total > 0; })
       .sort(function (a, b) { return byType[b].total - byType[a].total; });
     var chips = order.slice(0, 6).map(function (t) {
@@ -72,61 +97,46 @@
     banner.className = 'pg-banner';
     banner.innerHTML =
       '<div class="pg-in">' +
-        '<div class="pg-top"><b>الحاجة دي فيها ' + result.total + ' عنصر حساس</b>' +
+        '<div class="pg-top"><b>الرسالة دي فيها ' + result.total + ' عنصر حساس</b>' +
         '<button class="pg-x" aria-label="إغلاق">×</button></div>' +
         '<div class="pg-chips">' + chips + '</div>' +
         '<div class="pg-samples">' + samples + '</div>' +
         '<div class="pg-actions">' +
-          '<button class="pg-btn primary" data-a="send">ابعته زي ما هو</button>' +
-          '<button class="pg-btn" data-a="clean">امسح الحساس وابعته</button>' +
-          '<button class="pg-btn ghost" data-a="cancel">رجعني</button>' +
+          '<button class="pg-btn primary" data-a="masked">ابعت المعمّى</button>' +
+          '<button class="pg-btn" data-a="edit">عدّل</button>' +
+          '<button class="pg-btn ghost" data-a="raw">ابعت زي ما هو</button>' +
         '</div>' +
-        '<div class="pg-fine">الفحص حصل على جهازك. مفيش حاجة اتبعتت لأي سيرفر.</div>' +
+        '<div class="pg-fine">التعمية بتحصل على جهازك — اللي بيتبعت للحساب نوع الحساس وعدده وقرارك، مش النص.</div>' +
       '</div>';
     document.documentElement.appendChild(banner);
 
-    banner.querySelector('.pg-x').addEventListener('click', hideBanner);
-    banner.querySelector('[data-a="cancel"]').addEventListener('click', hideBanner);
-    banner.querySelector('[data-a="send"]').addEventListener('click', function () {
-      approved = composerText(el);
-      hideBanner();
+    function doSend() {
       el.focus();
       var btn = document.querySelector('[data-testid="send-button"], button[aria-label*="Send"], button[aria-label*="إرسال"]');
       if (btn) btn.click();
-    });
-    banner.querySelector('[data-a="clean"]').addEventListener('click', function () {
+    }
+
+    banner.querySelector('.pg-x').addEventListener('click', function () { report(result, sec, id, 'cancelled'); hideBanner(); });
+    banner.querySelector('[data-a="masked"]').addEventListener('click', function () {
       var raw = composerText(el);
-      var hits = result.hits.slice().sort(function (a, b) { return b.start - a.start; });
-      var out = raw;
-      hits.forEach(function (h) {
-        out = out.slice(0, h.start) + '[' + (E.TYPES[h.type] ? E.TYPES[h.type].label : h.type) + ' محذوف]' + out.slice(h.end);
-      });
+      var out = R ? R.redact(raw, sec).text : raw;
       setComposerText(el, out);
       approved = out;
+      report(result, sec, id, 'sent_masked');
       hideBanner();
+      doSend();
     });
-  }
-
-  /* تسجيل الحدث في الحساب — الحدث بس: النوع والعدد والدومين والوقت. مفيش نص ولا قيمة. */
-  var lastReport = 0;
-  function report(result, sec) {
-    if (!result || !result.total) return;
-    var now = Date.now();
-    if (now - lastReport < 30000) return;
-    lastReport = now;
-    try {
-      chrome.storage.local.get(['pg.key'], function (r) {
-        var key = r && r.pg && r.pg.key;
-        if (!key) return;
-        var byType = {};
-        (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
-        try {
-          chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: {
-            host: location.hostname, sourceKind: 'page', sector: sec, total: result.total, masked: 0, byType: byType
-          } }, function () { if (chrome.runtime.lastError) {} });
-        } catch (e) {}
-      });
-    } catch (e) {}
+    banner.querySelector('[data-a="edit"]').addEventListener('click', function () {
+      report(result, sec, id, 'edited');
+      hideBanner();
+      el.focus();
+    });
+    banner.querySelector('[data-a="raw"]').addEventListener('click', function () {
+      approved = composerText(el);
+      report(result, sec, id, 'sent_raw');
+      hideBanner();
+      doSend();
+    });
   }
 
   function guard(el, proceed) {
@@ -135,8 +145,9 @@
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
-        report(result, sec);
-        showBanner(el, text, result);
+        var id1 = msgId(text);
+        report(result, sec, id1, null);
+        showBanner(el, text, result, id1, sec);
       } else {
         proceed();
       }
@@ -154,10 +165,11 @@
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
-        report(result, sec);
+        var id2 = msgId(text);
+        report(result, sec, id2, null);
         e.preventDefault();
         e.stopPropagation();
-        showBanner(el, text, result);
+        showBanner(el, text, result, id2, sec);
       }
     });
   }, true);
@@ -172,10 +184,11 @@
     sector(function (sec) {
       var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
       if (result.total > 0) {
-        report(result, sec);
+        var id2 = msgId(text);
+        report(result, sec, id2, null);
         e.preventDefault();
         e.stopPropagation();
-        showBanner(el, text, result);
+        showBanner(el, text, result, id2, sec);
       }
     });
   }, true);
