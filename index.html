@@ -6,6 +6,8 @@
 <title>بوابة الخصوصية — افحص الملف قبل ما يخرج</title>
 <meta name="description" content="ارفع ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها، ومعاها المقطع اللي اتصاد منه. الفحص بيحصل على جهازك، والملف نفسه مش بيتبعت ولا بيتحفظ.">
 <meta name="theme-color" content="#F6F4EF">
+<link rel="preload" href="fonts/Alexandria-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Alexandria-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,79 +16,87 @@
 
 <!-- ======================== الدخول / التسجيل ======================== -->
 <section id="view-auth" hidden>
+  <header class="auth-top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>بوابة الخصوصية</span></div>
+    <span class="fine">عربي · يعمل على الموبايل · مجاني</span>
+  </header>
+
   <div class="auth">
-    <div class="auth-side">
-      <div class="brand big">
-        <span class="mark" aria-hidden="true"></span>
-        <span>بوابة الخصوصية</span>
+    <div class="auth-side bleed">
+      <div class="inner">
+        <div class="eyebrow">امتلك ذكائك · بيشتغل في الخلفية</div>
+        <div class="split">
+          <h1>الشغل بيحصل وانت شغال.<br>واللي بتتعلمه بيفضل بتاعك.</h1>
+          <p class="lede">موظفينك بيكتبوا في شات جي بي تي وكلود وجيميني زي كل يوم. البوابة بتشوف اللي بيتكتب قبل ما يخرج، وبتسجّل <b>نوع الحساس وعدده والدومين والوقت</b> — مش النص ولا القيمة. وكل استخدام بيبني بروفايل للموظف وللمكتب، وتقدر تصدّره في أي وقت.</p>
+        </div>
+        <ul class="facts">
+          <li><b>في الخلفية، مش في طريق الشغل</b><span>مفيش ملف ترفعه ولا خطوة زيادة. الإضافة على جهاز الموظف، والفحص نفسه بيحصل على الجهاز.</span></li>
+          <li><b>قطاعك هو اللي بيحدد القالب</b><span>عيادة · معمل · محاماة · محاسبة · عام. المعرّفات المهمة ولغة التقرير بتتغير مع القطاع.</span></li>
+          <li><b>العقل بيتكوّن من شغلكم</b><span>بروفايل لكل موظف وبروفايل للمكتب، من استخدامكم انتو — ويتصدّر ويخرج معاك.</span></li>
+        </ul>
       </div>
-      <h1>اعرف اللي خارج من بياناتك قبل ما يخرج.</h1>
-      <p class="lede">ارفع ملف أو محادثة، وتعرف في دقيقة: كام رقم قومي، كام موبايل، كام تشخيص، كام توكيل — ومع كل واحدة المقطع اللي اتصادت منه عشان تتأكد بنفسك.</p>
-      <ul class="facts">
-        <li><b>الملف بيتقرأ على جهازك.</b><span>مفيش نسخة بتتبعت للسيرفر، ومفيش تخزين للنص.</span></li>
-        <li><b>مفيش موديل ذكاء اصطناعي.</b><span>قواعد + تحقق حسابي (رقم قومي بخانة تحقق، IBAN mod97).</span></li>
-        <li><b>قالب لكل قطاع.</b><span>عيادة، معمل، محاماة، محاسبة — المعرّفات ولغة التقرير بتتغير.</span></li>
-      </ul>
     </div>
 
     <div class="auth-card">
-      <div class="seg" role="tablist">
-        <button class="seg-btn on" data-auth="login" role="tab">دخول</button>
-        <button class="seg-btn" data-auth="signup" role="tab">حساب جديد</button>
-      </div>
+      <div class="inner">
+        <div class="seg" role="tablist">
+          <button class="seg-btn on" data-auth="login" role="tab">دخول</button>
+          <button class="seg-btn" data-auth="signup" role="tab">حساب جديد</button>
+        </div>
 
-      <form id="form-login" autocomplete="on">
-        <label class="lbl">الإيميل
-          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
-        </label>
-        <label class="lbl">الباسورد
-          <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr">
-        </label>
-        <button class="btn primary" type="submit">دخول</button>
-      </form>
+        <form id="form-login" autocomplete="on">
+          <label class="lbl">الإيميل
+            <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
+          </label>
+          <label class="lbl">الباسورد
+            <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr">
+          </label>
+          <button class="btn primary lg" type="submit">دخول</button>
+        </form>
 
-      <form id="form-signup" hidden autocomplete="on">
-        <label class="lbl">الإيميل
-          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
-        </label>
-        <label class="lbl">الباسورد
-          <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل" dir="ltr">
-        </label>
+        <form id="form-signup" hidden autocomplete="on">
+          <label class="lbl">الإيميل
+            <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
+          </label>
+          <label class="lbl">الباسورد
+            <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل" dir="ltr">
+          </label>
 
-        <div class="lbl">الحساب لمين؟
-          <div class="paths" id="type-chips" role="group">
-            <button type="button" class="path on" data-type="office">
-              <b>مكتب · عيادة · معمل</b>
-              <span>فريق وأجهزة، والأرقام للمكتب</span>
-            </button>
-            <button type="button" class="path" data-type="individual">
-              <b>فرد — امتلك ذكاءك</b>
-              <span>عقل بيتكوّن من شغلك انت لوحدك</span>
-            </button>
+          <div class="lbl">الحساب لمين؟
+            <div class="paths" id="type-chips" role="group">
+              <button type="button" class="path on" data-type="office">
+                <b>مكتب · عيادة · معمل</b>
+                <span>فريق وأجهزة، والأرقام للمكتب</span>
+              </button>
+              <button type="button" class="path" data-type="individual">
+                <b>فرد — امتلك ذكاءك</b>
+                <span>عقل بيتكوّن من شغلك انت لوحدك</span>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <label class="lbl" id="office-wrap">اسم المكتب
-          <input type="text" name="officeName" placeholder="مثال: مكتب النور للمحاماة">
-        </label>
+          <label class="lbl" id="office-wrap">اسم المكتب
+            <input type="text" name="officeName" placeholder="مثال: مكتب النور للمحاماة">
+          </label>
 
-        <label class="lbl" id="office-emp-wrap">عدد الموظفين
-          <input type="number" name="employees" min="1" max="500" value="3" inputmode="numeric">
-        </label>
+          <label class="lbl" id="office-emp-wrap">عدد الموظفين
+            <input type="number" name="employees" min="1" max="500" value="3" inputmode="numeric">
+          </label>
 
-        <label class="lbl" id="name-wrap" hidden>اسمك
-          <input type="text" name="personName" placeholder="مثال: سارة محمود">
-        </label>
+          <label class="lbl" id="name-wrap" hidden>اسمك
+            <input type="text" name="personName" placeholder="مثال: سارة محمود">
+          </label>
 
-        <div class="lbl" id="sector-wrap">القطاع — هو اللي بيحدد القالب
-          <div class="chips wrap" id="sector-chips-signup" role="group"></div>
-        </div>
+          <div class="lbl" id="sector-wrap">القطاع — هو اللي بيحدد القالب
+            <div class="chips wrap" id="sector-chips-signup" role="group"></div>
+          </div>
 
-        <button class="btn primary" type="submit">أنشئ الحساب</button>
-        <p class="fine">الحساب مجاني. بياناتك (السجل) بتتحفظ على حسابك انت بس — ومحدش تاني بيشوفها.</p>
-      </form>
+          <button class="btn primary lg" type="submit">أنشئ الحساب</button>
+          <p class="fine">الحساب مجاني. بياناتك (السجل) بتتحفظ على حسابك انت بس — ومحدش تاني بيشوفها.</p>
+        </form>
 
-      <p class="err" id="auth-err" role="alert"></p>
+        <p class="err" id="auth-err" role="alert"></p>
+      </div>
     </div>
   </div>
 </section>
@@ -109,13 +119,13 @@
 
   <div class="shell">
   <nav class="tabs" role="tablist">
-    <button class="tab on" data-tab="start" data-i="01" role="tab">البداية</button>
-    <button class="tab" data-tab="scan" data-i="02" role="tab">فحص</button>
-    <button class="tab" data-tab="space" data-i="03" role="tab">المساحة</button>
-    <button class="tab" data-tab="agent" data-i="04" role="tab">ذكاءك</button>
-    <button class="tab" data-tab="knowledge" data-i="04" data-for="office" role="tab">المعرفة</button>
-    <button class="tab" data-tab="log" data-i="05" role="tab">السجل</button>
-    <button class="tab" data-tab="account" data-i="06" role="tab">الحساب</button>
+    <button class="tab on" data-tab="start" data-i="٠١" role="tab">البداية</button>
+    <button class="tab" data-tab="scan" data-i="٠٢" role="tab">فحص</button>
+    <button class="tab" data-tab="space" data-i="٠٣" role="tab">المساحة</button>
+    <button class="tab" data-tab="agent" data-i="٠٤" role="tab">ذكاءك</button>
+    <button class="tab" data-tab="knowledge" data-i="٠٥" data-for="office" role="tab">المعرفة</button>
+    <button class="tab" data-tab="log" data-i="٠٦" role="tab">السجل</button>
+    <button class="tab" data-tab="account" data-i="٠٧" role="tab">الحساب</button>
     <div class="rail-foot">
       <span class="fine rail-name" id="who"></span>
       <span class="fine" id="rail-plan"></span>
@@ -125,30 +135,41 @@
   <main class="wrap">
     <!-- ---------- البداية ---------- -->
     <section id="tab-start" hidden>
+      <div class="panel hero-band bleed">
+        <div class="eyebrow">امتلك ذكائك · البداية</div>
+        <div class="split">
+          <h1>الحماية نتيجة.<br>اللي بتتعلمه هو المنتج.</h1>
+          <p class="lede" id="start-line"></p>
+        </div>
+        <div class="stats" id="start-stats"></div>
+        <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
+        <div class="actions">
+          <button class="btn primary" id="start-talk" type="button">اتكلم — قول اللي محتاجه</button>
+          <button class="btn" id="start-scan" type="button">افحص ملف من هنا</button>
+          <button class="btn" id="start-space" type="button">اسأل مستنداتك</button>
+          <button class="btn" id="start-agent" type="button">امتلك ذكاءك</button>
+        </div>
+      </div>
+
       <div class="panel">
-        <div class="panel-head head-tight">
+        <div class="panel-head">
           <div>
-            <div class="eyebrow">البداية</div>
-            <h2>ابدأ من هنا</h2>
-            <p class="fine" id="start-line"></p>
+            <div class="eyebrow">الإضافة</div>
+            <h2>الإضافة هي الباب — تركيبها مرة واحدة</h2>
+            <p class="fine">بعد كده مفيش خطوة على الموظف: بيكتب في الشات عادي، والفحص بيحصل على الجهاز.</p>
           </div>
-          <a class="btn primary sm" href="/privacy-gate-extension.zip" download>نزّل الإضافة</a>
+          <a class="btn sm" href="/privacy-gate-extension.zip" download>نزّل الإضافة</a>
         </div>
         <div class="steps">
-          <div class="step"><b>١</b><span>فك ضغط الملف في فولدر ثابت على الجهاز.</span></div>
-          <div class="step"><b>٢</b><span>افتح <code dir="ltr">chrome://extensions</code> وفعّل «وضع المطور».</span></div>
-          <div class="step"><b>٣</b><span>دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
-          <div class="step"><b>٤</b><span>افتح أي صفحة ودوس الأيقونة — والصق <b>مفتاح الإضافة</b> من صفحة الحساب مرة واحدة عشان الفحص يتسجل هنا.</span></div>
-        </div>
-        <div class="actions">
-          <button class="btn primary sm" id="start-talk" type="button">اتكلم — قول اللي محتاجه</button>
-          <button class="btn ghost sm" id="start-scan" type="button">افحص ملف من هنا</button>
-          <button class="btn ghost sm" id="start-space" type="button">اسأل مستنداتك</button>
-          <button class="btn ghost sm" id="start-agent" type="button">امتلك ذكاءك</button>
+          <div class="step"><b>٠١</b><span>فك ضغط الملف في فولدر ثابت على الجهاز.</span></div>
+          <div class="step"><b>٠٢</b><span>افتح <code dir="ltr">chrome://extensions</code> وفعّل «وضع المطور».</span></div>
+          <div class="step"><b>٠٣</b><span>دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
+          <div class="step"><b>٠٤</b><span>افتح أي صفحة ودوس الأيقونة — والصق <b>مفتاح الإضافة</b> من صفحة الحساب مرة واحدة عشان الفحص يتسجل هنا.</span></div>
         </div>
         <p class="fine"><b>الإضافة بتقرا اللي بيتكتب في شات جي بي تي وكلود وجيميني</b> عشان تفحصه قبل الإرسال. الفحص بيحصل على جهازك، واللي بيوصل حسابك: <b>نوع الحساس وعدده والدومين والوقت</b> — مش النص ولا القيمة.</p>
         <p class="fine">الإضافة مش على متجر Chrome: النشر في المتجر بيحتاج رسوم مرة واحدة، ومفيش أي مبلغ مدفوع في المنتج.</p>
       </div>
+
       <div class="panel">
         <div class="panel-head">
           <div>
@@ -175,16 +196,6 @@
           </div>
         </div>
         <p class="fine" id="start-model-note">دلوقتي مفيش موديل متوصل، فمفيش أي بيانات بتخرج من الحساب.</p>
-      </div>
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="eyebrow">الأرقام</div>
-            <h2>حالة الحساب</h2>
-          </div>
-        </div>
-        <div class="stats" id="start-stats"></div>
-        <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
       </div>
     </section>
 
