@@ -642,8 +642,17 @@
           var lim = recA ? Math.min(recA.end, origStart + 80) : Math.min(text.length, origStart + 80);
           var seg = text.slice(origStart, lim);
           var cut = seg.search(/[\n,،.؛;]/);
-          var span = cut > 12 ? seg.slice(0, cut) : seg.slice(0, 60);
-          var va = origStart, vb = origStart + span.length;
+          var span = cut >= 3 ? seg.slice(0, cut) : seg.slice(0, 60);
+          /* بعد العنوان بييجي كلام مش عنوان: إيجار/شهري/جنيه/مبلغ… — نقف قبله */
+          var STOP_ADDR = /^(إيجار|ايجار|شهري|سنوي|يومي|جنيه|ريال|دولار|مبلغ|قيمة|سعر|رقم|تليفون|موبايل|هاتف|إيصال|ايصال|عقد|مدة|تاريخ|بجوار|أمام|امام)$/;
+          var aw = span.split(/\s+/);
+          for (var ai = 0; ai < aw.length; ai++) {
+            if (ai > 0 && STOP_ADDR.test(aw[ai].replace(/[.,،؛;]+$/, ''))) { span = aw.slice(0, ai).join(' '); break; }
+          }
+          /* رقم البيت اللي قبل «شارع» جزء من العنوان */
+          var head = text.slice(Math.max(0, origStart - 5), origStart);
+          var hm2 = head.match(/(\d{1,3})\s*$/);
+          var va = hm2 ? origStart - hm2[0].length : origStart, vb = origStart + span.length;
           if (isClaimed(va, vb)) continue;
           if (!/\d/.test(span) && !/(شارع|ميدان|كمبوند|فيلا|عمارة|عماره|شقة|شقه)/.test(span)) continue;
           /* عنوان مكتب/فرع/مقر مش عنوان سكن — نسيب النص زي ما هو بدل ما نسميه غلط */
