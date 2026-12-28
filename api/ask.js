@@ -76,6 +76,17 @@ export default async function handler(req, res) {
     const ans = buildAnswer(q, out);
     const cfg = modelConfig();
     const gate = modelGate(user, cfg);
+    /* نفس بوابة ask-stream: مفيش نداء موديل على مستندات قبل معاينة مقبولة */
+    if (gate.ok && (req.body || {}).previewOk !== true) {
+      const rawp = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      const safep = redactPassages(rawp, user.sector);
+      const safeQp = redact(q, user.sector).text;
+      return json(res, 200, {
+        preview: true, question: safeQp, removed: safep.removed, types: safep.types,
+        passages: safep.passages.map(function (p2, i) { return { n: i + 1, docName: p2.docName, chunk: p2.chunk, text: p2.text }; }),
+        plan: planInfo(user)
+      });
+    }
     let modelOut = null;
     let modelSkipped = gate.ok ? null : gate.reason;
     if (gate.ok && ans.points.length && canSpend(user)) {
