@@ -108,7 +108,6 @@
   }
 
   /* تسجيل الحدث في الحساب — الحدث بس: النوع والعدد والدومين والوقت. مفيش نص ولا قيمة. */
-  var APP = 'https://privacy-gate-lac.vercel.app';
   var lastReport = 0;
   function report(result, sec) {
     if (!result || !result.total) return;
@@ -121,11 +120,11 @@
         if (!key) return;
         var byType = {};
         (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
-        fetch(APP + '/api/scans', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-ext-key': key },
-          body: JSON.stringify({ label: 'صفحة · ' + location.hostname, sourceKind: 'page', sector: sec, total: result.total, masked: 0, byType: byType })
-        }).catch(function () {});
+        try {
+          chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: {
+            host: location.hostname, sourceKind: 'page', sector: sec, total: result.total, masked: 0, byType: byType
+          } }, function () { if (chrome.runtime.lastError) {} });
+        } catch (e) {}
       });
     } catch (e) {}
   }

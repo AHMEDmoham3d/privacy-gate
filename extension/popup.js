@@ -40,7 +40,7 @@ chrome.storage.local.get(['pg.key'], function (r) {
 });
 document.getElementById('saveKey').addEventListener('click', function () {
   var k = keyInput.value.trim();
-  if (!/^pgx_[A-Za-z0-9]{4,40}_[0-9a-f]{24}$/.test(k)) { keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب في المنتج.'; return; }
+  if (!/^pgx_[0-9a-f]{32}$/.test(k)) { keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب في المنتج.'; return; }
   chrome.storage.local.set({ pg: { key: k, sector: sel.value } }, function () {
     keyMsg.textContent = 'اتحفظ. الفحص الجاي هيتسجل في حسابك.';
   });
@@ -59,11 +59,13 @@ function reportPopup(r, sec) {
     if (!key) return;
     var byType = {};
     r.hits.forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
-    fetch(APP_URL + 'api/scans', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-ext-key': key },
-      body: JSON.stringify({ label: 'تحديد من الإضافة', sourceKind: 'page', sector: sec, total: r.total, masked: 0, byType: byType })
-    }).catch(function () {});
+    chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+      var host = '';
+      try { host = new URL(tabs[0].url).hostname; } catch (e) {}
+      chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: {
+        host: host, sourceKind: 'page', sector: sec, total: r.total, masked: 0, byType: byType
+      } }, function () { if (chrome.runtime.lastError) {} });
+    });
   });
 }
 

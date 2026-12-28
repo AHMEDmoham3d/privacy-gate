@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { authed, getUser, getLog, saveLog, json } from '../lib/store.js';
+import { authed, getUser, getLog, saveLog, json, readJson } from '../lib/store.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 
@@ -17,23 +17,35 @@ function totals(scans) {
   return t;
 }
 
-/* الإضافة بتبعت بمفتاحها، مش بتوكن الجلسة. المفتاح شكله pgx_<uid>_<hex> والمخزّن هاشه بس. */
+/* مفتاح الإضافة: معرّف عشوائي، المخزّن هاشه، والفهرس بيوصّل الهاش للحساب. */
 async function uidFromExtKey(req) {
   const k = String(req.headers['x-ext-key'] || '');
-  const m = /^pgx_([A-Za-z0-9]{4,40})_([0-9a-f]{24})$/.exec(k);
-  if (!m) return null;
-  const u = await getUser(m[1]);
-  if (!u || !u.extKeyHash) return null;
+  if (!/^pgx_[0-9a-f]{32}$/.test(k)) return null;
   const h = crypto.createHash('sha256').update(k).digest('hex');
-  return h === u.extKeyHash ? u.id : null;
+  const idx = await readJson('xk/' + h + '.json');
+  if (!idx || !idx.uid) return null;
+  const u = await getUser(idx.uid);
+  if (!u || u.extKeyHash !== h) return null;
+  return u.id;
 }
 
+/* أنواع الحساس المعروفة — أي مفتاح بره القايمة بيتجمّع في «other». */
+const KNOWN_TYPES = ['national_id', 'mobile', 'landline', 'iban', 'card', 'email', 'address',
+  'commercial_register', 'tax_card', 'person_name', 'company_name', 'case_number',
+  'power_of_attorney', 'insurance', 'diagnosis', 'test_result', 'doctor', 'sensitive'];
+const APP_ORIGIN = 'https://privacy-gate-lac.vercel.app';
+
 export default async function handler(req, res) {
-  res.setHeader('access-control-allow-origin', '*');
+  res.setHeader('access-control-allow-origin', APP_ORIGIN);
   res.setHeader('access-control-allow-headers', 'x-ext-key,content-type,authorization');
-  res.setHeader('access-control-allow-methods', 'GET,POST,DELETE,OPTIONS');
+  res.setHeader('access-control-allow-methods', 'POST,OPTIONS');
+  res.setHeader('vary', 'origin');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
-  const uid = authed(req) || await uidFromExtKey(req);
+  const sessionUid = authed(req);
+  const extUid = sessionUid ? null : await uidFromExtKey(req);
+  /* مفتاح الإضافة بيكتب بس. القراءة والمسح بتوكن الحساب. */
+  if (extUid && req.method !== 'POST') return json(res, 403, { error: 'scope', message: 'المفتاح ده للكتابة بس.' });
+  const uid = sessionUid || extUid;
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
@@ -55,15 +67,23 @@ export default async function handler(req, res) {
       if (b.byType && typeof b.byType === 'object') {
         Object.keys(b.byType).slice(0, 40).forEach(function (k) {
           const v = parseInt(b.byType[k], 10) || 0;
-          if (v > 0) byType[String(k).slice(0, 40)] = Math.min(v, 100000);
+          if (v <= 0) return;
+          const key = KNOWN_TYPES.indexOf(k) >= 0 ? k : 'other';
+          byType[key] = Math.min((byType[key] || 0) + v, 100000);
         });
+      }
+      /* من الإضافة: الاسم بيتبنى من الدومين بس — مفيش نص حر في السجل. */
+      let label = String(b.label || '').trim().slice(0, 60);
+      if (extUid) {
+        const host = String(b.host || '').replace(/^www\./i, '').toLowerCase().slice(0, 80);
+        label = /^[a-z0-9][a-z0-9.-]{2,80}\.[a-z]{2,12}$/.test(host) ? ('صفحة · ' + host) : 'فحص من الإضافة';
       }
       /* اسم الملف نفسه ما بيتخزنش: hash + الامتداد بس، والاسم اللي المكتب بيكتبه هو اللي بيظهر. */
       const scan = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         at: new Date().toISOString(),
         sector: SECTORS.indexOf(b.sector) >= 0 ? b.sector : user.sector,
-        label: String(b.label || '').trim().slice(0, 60),
+        label: label,
         sourceHash: /^[0-9a-f]{16,64}$/i.test(String(b.sourceHash || '')) ? String(b.sourceHash).toLowerCase() : '',
         sourceExt: String(b.sourceExt || '').replace(/[^.a-z0-9]/gi, '').slice(0, 10).toLowerCase(),
         sourceKind: b.sourceKind === 'paste' ? 'paste' : (b.sourceKind === 'page' ? 'page' : 'file'),

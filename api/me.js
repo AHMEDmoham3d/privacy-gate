@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { authed, getUser, saveUser, publicUser, json } from '../lib/store.js';
+import { authed, getUser, saveUser, publicUser, json, writeJson } from '../lib/store.js';
 import { planInfo, ensurePlan } from '../lib/plan.js';
 import { modelConfig } from '../lib/model.js';
 
@@ -25,9 +25,12 @@ export default async function handler(req, res) {
     let newExtKey = null;
     if (b.extKey === true) {
       /* مفتاح للإضافة: بيتعرض مرة واحدة، والمخزّن هاش بس. أي توليد جديد بيلغي القديم. */
-      newExtKey = 'pgx_' + user.id + '_' + crypto.randomBytes(12).toString('hex');
-      user.extKeyHash = crypto.createHash('sha256').update(newExtKey).digest('hex');
+      newExtKey = 'pgx_' + crypto.randomBytes(16).toString('hex');
+      const h = crypto.createHash('sha256').update(newExtKey).digest('hex');
+      user.extKeyHash = h;
       user.extKeyAt = new Date().toISOString();
+      /* فهرس: الهاش → الحساب. المفتاح نفسه مش بيتخزن ومش بيحتوي أي معرّف. */
+      await writeJson('xk/' + h + '.json', { uid: user.id, at: user.extKeyAt });
     }
     if (b.extKey === false) { user.extKeyHash = null; user.extKeyAt = null; }
     await saveUser(user);
