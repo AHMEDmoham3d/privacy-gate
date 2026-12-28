@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     const team0 = await getTeam(uid);
     const actor0 = actorFrom(user, team0, (req.body || {}).actorId);
     const qid = 'q' + crypto.randomBytes(6).toString('hex');
-    const gate0 = modelGate(user, cfg);
+    const gate0 = modelGate(user, cfg, { conversation: true });
     if (!gate0.ok) {
       await addEvents(uid, [
         makeEvent(user, actor0, { type: 'question', what: qa, ref: { questionId: qid } }),
@@ -34,7 +34,12 @@ export default async function handler(req, res) {
     if (!canSpend(user)) {
       return json(res, 200, { mode: 'agent', connected: true, limitReached: true, message: 'رصيد ردود الموديل خلص الشهر ده.', plan: planInfo(user) });
     }
-    const safeQ = redact(qa, user.sector).text;
+    const red0 = redact(qa, user.sector);
+    const safeQ = red0.text;
+    /* لو الرسالة فيها حاجة اتعمّت، الوكيل يعرضها قبل ما تتبعت */
+    if (red0.removed > 0 && (req.body || {}).previewOk !== true) {
+      return json(res, 200, { mode: 'agent', preview: true, original: qa, safe: safeQ, removed: red0.removed, types: red0.types, connected: true, plan: planInfo(user) });
+    }
     const safeHistory = (Array.isArray((req.body || {}).history) ? req.body.history : []).slice(-8).map(function (m) {
       return { role: m && m.role, text: redact(String((m && m.text) || ''), user.sector).text };
     });

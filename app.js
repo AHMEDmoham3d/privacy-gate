@@ -1655,19 +1655,36 @@
     renderModelState();
   }
 
-  async function agentAsk(q) {
+  async function agentAsk(q, previewOk) {
     q = String(q || '').replace(/\s+/g, ' ').trim();
     if (!q || agentBusy) return;
     agentBusy = true;
     var sendBtn = $('agent-send'); if (sendBtn) sendBtn.disabled = true;
-    agentPushUser(q);
-    agentHistory.push({ role: 'user', text: q });
+    if (!previewOk) {
+      agentPushUser(q);
+      agentHistory.push({ role: 'user', text: q });
+    }
     var holder = agentPushReply('<span class="msg-note">بيبعت…</span>');
     try {
-      var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8) });
+      var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8), previewOk: !!previewOk });
       if (d.plan) { state.plan = d.plan; renderPlanMini(); }
       if (typeof d.connected === 'boolean') { state.model = { connected: d.connected }; renderModelState(); }
       var body;
+      if (d.preview) {
+        var pbody = holder.querySelector('.body');
+        pbody.innerHTML = '<b>رسالتك فيها حاجة هتتعمى قبل ما تتبعت.</b><br>ده اللي هيوصل للموديل بالظبط:<div class="preview-body"></div>';
+        pbody.querySelector('.preview-body').textContent = d.safe || '';
+        var pa = document.createElement('div'); pa.className = 'msg-actions';
+        var sendNow = document.createElement('button');
+        sendNow.type = 'button'; sendNow.textContent = 'ابعت كده';
+        sendNow.addEventListener('click', function () { agentAsk(q, true); });
+        var backNow = document.createElement('button');
+        backNow.type = 'button'; backNow.textContent = 'رجّعني';
+        backNow.addEventListener('click', function () { pbody.innerHTML = 'مفيش حاجة اتبعتت للموديل. عدّل رسالتك وابعت تاني.'; });
+        pa.appendChild(sendNow); pa.appendChild(backNow); holder.appendChild(pa);
+        agentBusy = false; if (sendBtn) sendBtn.disabled = false;
+        return;
+      }
       if (d.blocked === 'no_consent') {
         holder.querySelector('.body').innerHTML = '<b>محتاج موافقتك قبل أول نداء موديل.</b><br>' +
           'المقاطع والرسائل بتتبعت لموديل Gemini من جوجل على الطبقة المجانية، وشروطها بتسمح باستخدام المحتوى لتحسين منتجاتهم ومراجعة بشرية. ' +
