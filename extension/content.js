@@ -1,49 +1,30 @@
-/* بوابة الخصوصية — تحذير قبل الإرسال. كل الفحص في الصفحة، مفيش أي طلب شبكة. */
+/* بوابة الخصوصية — تحذير قبل الإرسال. كل الفحص والتعمية في الصفحة، مفيش أي طلب شبكة. */
 (function () {
   'use strict';
   var E = window.PGEngine;
   if (!E) return;
-  var R = window.PGRedact;   /* التعمية بتحصل هنا، على الجهاز */
-  var SECTOR_KEY = 'pg.sector';
-  var approved = null;      // النص اللي المستخدم وافق يبعته زي ما هو
+  var R = window.PGRedact;              /* التعمية بتحصل هنا، على الجهاز */
+  var SEC = 'general';                  /* القطاع مقروء قبل الحدث، عشان القرار يبقى متزامن */
+  var approved = null;                  /* نص المستخدم وافق يبعته زي ما هو أو معمّى */
+  var bypass = false;                   /* إحنا اللي بنبعت، فالشريط مايفتحش تاني */
   var banner = null;
-  var seen = {};            // ديدوب لكل رسالة: نفس الرسالة مايتسجلش قرارها مرتين
+  var seen = {};
 
-  /* معرّف الرسالة: نفس النص في نفس الموقع = نفس المعرّف، فالقرار بيكمّل نفس الصف. */
-  function msgId(text) {
-    var s = location.hostname + '|' + text, h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    var b = (h >>> 0).toString(36);
-    while (b.length < 7) b = '0' + b;
-    return 'm' + b;
-  }
-
-  /* تسجيل واحد لكل رسالة، وقت القرار. مفيش نص ولا قيمة — نوع وعدد ودومين وقرار. */
-  function report(result, sec, id, decision) {
-    if (!result || !result.total) return;
-    var k = id + '|' + decision;
-    if (seen[k]) return;
-    seen[k] = 1;
+  /* ---------- الإعداد ---------- */
+  function readCfg() {
     try {
-      chrome.storage.local.get(['pg.key'], function (r) {
-        var key = r && r.pg && r.pg.key;
-        if (!key) return;
-        var byType = {};
-        (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
-        var body = { host: location.hostname, sourceKind: 'page', sector: sec, total: result.total,
-          masked: 0, byType: byType, messageId: id, decision: decision };
-        try {
-          chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: body }, function () { if (chrome.runtime.lastError) {} });
-        } catch (e) {}
+      chrome.storage.local.get(['pg'], function (r) {
+        var pg = (r && r.pg) || {};
+        if (pg.sector) SEC = pg.sector;
+      });
+    } catch (e) {}
+    try {
+      chrome.storage.onChanged.addListener(function (ch) {
+        if (ch && ch.pg && ch.pg.newValue && ch.pg.newValue.sector) SEC = ch.pg.newValue.sector;
       });
     } catch (e) {}
   }
-
-  function sector(cb) {
-    try {
-      chrome.storage.local.get([SECTOR_KEY], function (r) { cb(r[SECTOR_KEY] || 'general'); });
-    } catch (e) { cb('general'); }
-  }
+  readCfg();
 
   function composerText(el) {
     if (!el) return '';
@@ -51,14 +32,28 @@
     return el.innerText || el.textContent || '';
   }
 
+  function isComposer(el) {
+    if (!el) return false;
+    if (el.tagName === 'TEXTAREA') return true;
+    return el.getAttribute && el.getAttribute('contenteditable') === 'true';
+  }
+
+  function closestComposer(node) {
+    while (node && node !== document) {
+      if (node.nodeType === 1 && isComposer(node)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
   function findComposer() {
-    var sel = ['div[contenteditable="true"].ProseMirror', 'div[contenteditable="true"]', 'textarea'];
+    var sel = ['#prompt-textarea', '#mobile-composer-prompt', 'div[contenteditable="true"].ProseMirror', 'div[contenteditable="true"]', 'textarea'];
     for (var i = 0; i < sel.length; i++) {
       var list = document.querySelectorAll(sel[i]);
       for (var j = list.length - 1; j >= 0; j--) {
         var el = list[j];
         var r = el.getBoundingClientRect();
-        if (r.width > 120 && r.height > 20) return el;
+        if (r.width > 100 && r.height > 16) return el;
       }
     }
     return null;
@@ -74,8 +69,18 @@
     var sel = window.getSelection();
     var range = document.createRange();
     range.selectNodeContents(el);
-    sel.removeAllRanges(); sel.addRange(range);
-    document.execCommand('insertText', false, text);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('insertText', false, text); } catch (e) { ok = false; }
+    if (!ok) {
+      /* ProseMirror ممكن يرفض execCommand — بنعمل لصق صناعي */
+      try {
+        var dt = new DataTransfer();
+        dt.setData('text/plain', text);
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+      } catch (e2) {}
+    }
   }
 
   function esc(s) {
@@ -87,6 +92,37 @@
     banner = null;
   }
 
+  /* ---------- معرّف الرسالة والتسجيل ---------- */
+  function msgId(text) {
+    var s = location.hostname + '|' + text, h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var b = (h >>> 0).toString(36);
+    while (b.length < 7) b = '0' + b;
+    return 'm' + b;
+  }
+
+  /* تسجيل واحد لكل رسالة، وقت القرار. مفيش نص ولا قيمة — نوع وعدد ودومين وقرار. */
+  function report(result, sec, id, decision) {
+    if (!result || !result.total) return;
+    var k = id + '|' + decision;
+    if (seen[k]) return;
+    seen[k] = 1;
+    try {
+      chrome.storage.local.get(['pg'], function (r) {
+        var key = r && r.pg && r.pg.key;
+        if (!key) return;
+        var byType = {};
+        (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
+        var body = { host: location.hostname, sourceKind: 'page', sector: sec, total: result.total,
+          masked: 0, byType: byType, messageId: id, decision: decision };
+        try {
+          chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: body }, function () { if (chrome.runtime.lastError) {} });
+        } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- الشريط ---------- */
   function ensureCss() {
     if (document.getElementById('pg-style')) return;
     var st = document.createElement('style');
@@ -108,6 +144,14 @@
       '.pg-banner .pg-btn.ghost{background:transparent;color:#666}' +
       '.pg-banner .pg-fine{font-size:10.5px;color:#888;margin-top:9px}';
     document.documentElement.appendChild(st);
+  }
+
+  function doSend(el) {
+    var btn = document.querySelector('[data-testid="send-button"], button[aria-label*="Send"], button[aria-label*="إرسال"], button[aria-label*="إرسال الرسالة"]');
+    if (btn && !btn.disabled) { bypass = true; btn.click(); return; }
+    bypass = true;
+    el.focus();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
   }
 
   function showBanner(el, text, result, id, sec) {
@@ -141,83 +185,81 @@
       '</div>';
     document.documentElement.appendChild(banner);
 
-    function doSend() {
-      el.focus();
-      var btn = document.querySelector('[data-testid="send-button"], button[aria-label*="Send"], button[aria-label*="إرسال"]');
-      if (btn) btn.click();
-    }
+    banner.querySelector('.pg-x').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      report(result, sec, id, 'cancelled');
+      hideBanner();
+    });
 
-    banner.querySelector('.pg-x').addEventListener('click', function () { report(result, sec, id, 'cancelled'); hideBanner(); });
-    banner.querySelector('[data-a="masked"]').addEventListener('click', function () {
+    banner.querySelector('[data-a="masked"]').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
       var raw = composerText(el);
       var out = R ? R.redact(raw, sec).text : raw;
+      hideBanner();
       setComposerText(el, out);
       approved = out;
       report(result, sec, id, 'sent_masked');
-      hideBanner();
-      doSend();
+      setTimeout(function () { doSend(el); }, 80);
     });
-    banner.querySelector('[data-a="edit"]').addEventListener('click', function () {
+
+    banner.querySelector('[data-a="edit"]').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
       report(result, sec, id, 'edited');
       hideBanner();
-      el.focus();
+      try { el.focus(); } catch (err) {}
     });
-    banner.querySelector('[data-a="raw"]').addEventListener('click', function () {
+
+    banner.querySelector('[data-a="raw"]').addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
       approved = composerText(el);
-      report(result, sec, id, 'sent_raw');
       hideBanner();
-      doSend();
+      report(result, sec, id, 'sent_raw');
+      doSend(el);
     });
   }
 
-  function guard(el, proceed) {
+  /* ---------- الاعتراض: متزامن، قبل ما الحدث يخلص ---------- */
+  function guard(el, ev) {
+    if (!el) return false;
     var text = composerText(el).trim();
-    if (text.length < 12 || (approved && text === approved)) { approved = null; return true; }
-    sector(function (sec) {
-      var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
-      if (result.total > 0) {
-        var id1 = msgId(text);
-        showBanner(el, text, result, id1, sec);
-      } else {
-        proceed();
-      }
-    });
-    return false;
+    if (text.length < 12) return false;
+    if (bypass) { bypass = false; return false; }
+    if (approved && text === approved) { approved = null; return false; }
+    var result;
+    try { result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: SEC }); } catch (e) { return false; }
+    if (!result || !result.total) return false;
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    }
+    showBanner(el, text, result, msgId(text), SEC);
+    return true;
   }
 
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey) return;
-    var el = e.target.closest && e.target.closest('div[contenteditable="true"], textarea');
+    if (e.isComposing || e.keyCode === 229) return;       /* كتابة عربي بالتشكيل مش إرسال */
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    var el = closestComposer(e.target);
     if (!el) return;
-    var text = composerText(el).trim();
-    if (text.length < 12) return;
-    if (approved && text === approved) { approved = null; return; }
-    sector(function (sec) {
-      var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
-      if (result.total > 0) {
-        var id2 = msgId(text);
-        e.preventDefault();
-        e.stopPropagation();
-        showBanner(el, text, result, id2, sec);
-      }
-    });
+    guard(el, e);
+  }, true);
+
+  document.addEventListener('submit', function (e) {
+    var el = findComposer();
+    if (!el) return;
+    guard(el, e);
   }, true);
 
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-testid="send-button"], button[aria-label*="Send"], button[aria-label*="إرسال"]');
-    if (!btn) return;
+    var t = e.target;
+    while (t && t !== document) {
+      if (t.nodeType === 1 && (t.matches && t.matches('[data-testid="send-button"], button[aria-label*="Send"], button[aria-label*="إرسال"]'))) break;
+      t = t.parentNode;
+    }
+    if (!t || t === document) return;
     var el = findComposer();
     if (!el) return;
-    var text = composerText(el).trim();
-    if (text.length < 12 || (approved && text === approved)) { approved = null; return; }
-    sector(function (sec) {
-      var result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: sec });
-      if (result.total > 0) {
-        var id2 = msgId(text);
-        e.preventDefault();
-        e.stopPropagation();
-        showBanner(el, text, result, id2, sec);
-      }
-    });
+    guard(el, e);
   }, true);
 })();
