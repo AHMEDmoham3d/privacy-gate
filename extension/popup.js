@@ -2,14 +2,67 @@ var APP_URL = 'https://privacy-gate-lac.vercel.app/';
 var E = window.PGEngine;
 var sel = document.getElementById('sector');
 var out = document.getElementById('out');
+var keyInput = document.getElementById('extKey');
+var keyMsg = document.getElementById('keyMsg');
+var keyState = document.getElementById('keyState');
 
-chrome.storage.local.get(['pg.sector'], function (r) {
-  if (r && r.pg.sector) sel.value = r.pg.sector;
+/* ---------- التخزين: كائن واحد، بيتقرا وبيتكتب كامل عشان الحفظ مايمسحش الباقي ---------- */
+function readPg(cb) {
+  try {
+    chrome.storage.local.get(['pg'], function (r) { cb((r && r.pg) || {}); });
+  } catch (e) { cb({}); }
+}
+function writePg(patch, cb) {
+  readPg(function (pg) {
+    var next = { sector: pg.sector || 'general', key: pg.key || '' };
+    Object.keys(patch || {}).forEach(function (k) { next[k] = patch[k]; });
+    try { chrome.storage.local.set({ pg: next }, function () { cb && cb(next); }); }
+    catch (e) { cb && cb(next); }
+  });
+}
+
+function paintKey(key) {
+  var ok = /^pgx_[0-9a-f]{32}$/.test(String(key || ''));
+  keyState.textContent = ok ? 'متوصل' : 'مش متوصل';
+  keyState.className = 'state' + (ok ? ' on' : '');
+  keyMsg.textContent = ok
+    ? 'متوصل بالحساب — كل فحص وكل قرار بيتسجل في سجل المكتب.'
+    : 'الصق مفتاح الإضافة من صفحة الحساب مرة واحدة عشان الفحص يتسجل في حسابك.';
+}
+
+readPg(function (pg) {
+  if (pg.sector) sel.value = pg.sector;
+  if (pg.key) keyInput.value = pg.key;
+  paintKey(pg.key);
 });
+
 sel.addEventListener('change', function () {
-  chrome.storage.local.set({ pg: { sector: sel.value } });
+  writePg({ sector: sel.value });
 });
 
+document.getElementById('saveKey').addEventListener('click', function () {
+  var k = keyInput.value.trim();
+  if (!/^pgx_[0-9a-f]{32}$/.test(k)) {
+    keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب في المنتج كله مرة واحدة.';
+    keyState.textContent = 'مش متوصل';
+    keyState.className = 'state';
+    return;
+  }
+  writePg({ key: k, sector: sel.value }, function () {
+    paintKey(k);
+    keyMsg.textContent = 'اتحفظ — الإضافة بقت متوصلة بالحساب.';
+  });
+});
+
+document.getElementById('clearKey').addEventListener('click', function () {
+  writePg({ key: '' }, function () {
+    keyInput.value = '';
+    paintKey('');
+    keyMsg.textContent = 'اتمسح — الفحص بيفضل شغال على جهازك، بس مفيش سجل في الحساب.';
+  });
+});
+
+/* ---------- فحص المحدد ---------- */
 document.getElementById('scanSel').addEventListener('click', function () {
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
     chrome.scripting.executeScript({
@@ -29,40 +82,16 @@ document.getElementById('scanSel').addEventListener('click', function () {
   });
 });
 
-/* مفتاح الحساب: بيتحط مرة واحدة، وبيتبعت بيه الحدث بس */
-var keyInput = document.getElementById('extKey');
-var keyMsg = document.getElementById('keyMsg');
-chrome.storage.local.get(['pg.key'], function (r) {
-  if (r && r.pg && r.pg.key) {
-    keyInput.value = r.pg.key;
-    keyMsg.textContent = 'المفتاح محفوظ — الفحص بيتسجل في حسابك.';
-  }
-});
-document.getElementById('saveKey').addEventListener('click', function () {
-  var k = keyInput.value.trim();
-  if (!/^pgx_[0-9a-f]{32}$/.test(k)) { keyMsg.textContent = 'المفتاح مش بالشكل الصح — انسخه من صفحة الحساب في المنتج.'; return; }
-  chrome.storage.local.set({ pg: { key: k, sector: sel.value } }, function () {
-    keyMsg.textContent = 'اتحفظ. الفحص الجاي هيتسجل في حسابك.';
-  });
-});
-document.getElementById('clearKey').addEventListener('click', function () {
-  chrome.storage.local.set({ pg: { key: '', sector: sel.value } }, function () {
-    keyInput.value = '';
-    keyMsg.textContent = 'اتمسح — الفحص بقى على الجهاز بس.';
-  });
-});
-
 function reportPopup(r, sec) {
   if (!r || !r.total) return;
-  chrome.storage.local.get(['pg.key'], function (st) {
-    var key = st && st.pg && st.pg.key;
-    if (!key) return;
+  readPg(function (pg) {
+    if (!pg.key) return;
     var byType = {};
     r.hits.forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
     chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
       var host = '';
       try { host = new URL(tabs[0].url).hostname; } catch (e) {}
-      chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: {
+      chrome.runtime.sendMessage({ type: 'pg.report', key: pg.key, body: {
         host: host, sourceKind: 'page', sector: sec, total: r.total, masked: 0, byType: byType
       } }, function () { if (chrome.runtime.lastError) {} });
     });
@@ -84,3 +113,9 @@ document.getElementById('openApp').addEventListener('click', function () {
     });
   });
 });
+
+/* رقم الإصدار ظاهر عشان تعرف اللي متسطّب فعلًا */
+try {
+  var v = chrome.runtime.getManifest().version;
+  if (v) document.getElementById('ver').textContent = v;
+} catch (e) {}
