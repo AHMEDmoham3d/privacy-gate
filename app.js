@@ -953,6 +953,32 @@
     } else if (m.type === 'done') {
       setStep('');
       if (m.plan) { state.plan = m.plan; renderPlanMini(); }
+    } else if (m.type === 'preview') {
+      setStep('');
+      var hostP = document.getElementById('ans-points');
+      if (hostP && hostP.parentNode) {
+        var pv = document.createElement('div');
+        pv.className = 'warn preview';
+        var head = document.createElement('b');
+        head.textContent = 'ده اللي هيتابع للموديل بالظبط — قبل أي نداء';
+        var sub = document.createElement('p');
+        sub.className = 'fine';
+        sub.textContent = (m.removed || 0) + ' قيمة اتعمّت. راجع اللي فات قبل ما تبعث.';
+        var bodyEl = document.createElement('div');
+        bodyEl.className = 'preview-body';
+        bodyEl.textContent = (m.passages || []).map(function (p) { return '[' + p.n + '] ' + p.docName + ' · مقطع ' + (p.chunk + 1) + '\n' + p.text; }).join('\n\n') + '\n\nالسؤال: ' + (m.question || '');
+        var acts = document.createElement('div');
+        acts.className = 'actions';
+        var sendBtn = document.createElement('button');
+        sendBtn.className = 'btn sm'; sendBtn.type = 'button'; sendBtn.textContent = 'ابعت كده';
+        var backBtn = document.createElement('button');
+        backBtn.className = 'btn ghost sm'; backBtn.type = 'button'; backBtn.textContent = 'رجّعني';
+        acts.appendChild(sendBtn); acts.appendChild(backBtn);
+        pv.appendChild(head); pv.appendChild(sub); pv.appendChild(bodyEl); pv.appendChild(acts);
+        hostP.parentNode.insertBefore(pv, hostP);
+        sendBtn.addEventListener('click', function () { state.previewOk = true; pv.remove(); doAsk(); });
+        backBtn.addEventListener('click', function () { pv.remove(); setStep('مفيش حاجة اتبعتت للموديل — الإجابة اللي فوق من مستنداتك نفسها.'); });
+      }
     } else if (m.type === 'sources') {
       renderSources(m.sources, ansState.meta && ansState.meta.scanned);
     } else if (m.type === 'done') {
@@ -971,6 +997,9 @@
     var btn = $('ask-btn');
     btn.disabled = true; btn.textContent = 'بيسأل…';
     ansShell();
+    var willModel = modelOn() && modelConsented() && !(medicalSector() && !(state.model && state.model.optIn)) && !(state.plan && state.plan.remaining === 0);
+    var askBody = { q: q, actorId: state.actorId };
+    if (willModel && !state.previewOk) askBody.preview = true;
     ansState = { ctrl: new AbortController(), t0: performance.now(), ttft: null, meta: null, done: null };
     state.lastAnswer = null;
     var stop = $('ask-stop');
@@ -979,7 +1008,7 @@
       var res = await fetch('/api/ask-stream', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + state.token },
-        body: JSON.stringify({ q: q, actorId: state.actorId }),
+        body: JSON.stringify(askBody),
         signal: ansState.ctrl.signal
       });
       if (!res.ok || !res.body) throw new Error('مقدرتش أفتح الاتصال بالسيرفر.');

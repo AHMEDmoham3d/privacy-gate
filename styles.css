@@ -385,3 +385,12 @@ main.wrap > section{display:grid; gap:16px; max-width:920px; margin:0 auto; min-
   main.wrap{overflow:visible}
   .panel{break-inside:avoid; border-color:#bbb}
 }
+
+/* معاينة ما سيُرسل للموديل — قبل أول نداء */
+.preview { border:1px solid var(--line); }
+.preview-body {
+  max-height:320px; overflow:auto; white-space:pre-wrap;
+  font-size:12px; line-height:1.7; color:#1A1A1A;
+  background:#fff; border:1px solid var(--line-2); padding:12px; margin:8px 0;
+  text-align:start; direction:rtl;
+}

@@ -84,6 +84,17 @@ export default async function handler(req, res) {
     /* موديل اختياري: بيشتغل بس لو فيه مفتاح في متغير بيئة. لو فشل، الإجابة الاستخراجية بتفضل زي ما هي. */
     let modelOut = null;
     const gate = modelGate(user, cfg);
+    /* معاينة قبل أول نداء: النص المستبدل بالظبط، من غير موديل ومن غير خصم */
+    if (gate.ok && (req.body || {}).preview === true) {
+      const rawp = out.results.slice(0, 5).map(function (r) { return { docName: r.docName, chunk: r.i, text: r.text.slice(0, 900) }; });
+      const safep = redactPassages(rawp, user.sector);
+      const safeQp = redact(q, user.sector).text;
+      send({ type: 'preview', question: safeQp, removed: safep.removed, types: safep.types,
+        passages: safep.passages.map(function (p2, i) { return { n: i + 1, docName: p2.docName, chunk: p2.chunk, text: p2.text }; }) });
+      send({ type: 'done', questionId: questionId, answerId: answerId, ms: Date.now() - started, answered: ans.answered, plan: planInfo(user), previewOnly: true });
+      res.end();
+      return;
+    }
     if (gate.ok && points.length && !canSpend(user)) {
       send({ type: 'model_limit', message: 'خلصت حركات الموديل في خطتك الشهر ده. الإجابة اللي تحت من مقاطعك نفسها — وكل حاجة تانية في المنتج شغالة عادي.', plan: planInfo(user) });
     } else if (gate.ok && points.length) {
