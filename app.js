@@ -923,6 +923,7 @@
     } else if (m.type === 'closest') {
       appendPoint(m, 'closest');
     } else if (m.type === 'model') {
+      setStep('');
       if (m.plan) { state.plan = m.plan; renderPlanMini(); }
       var mb = $('ans-model');
       var badge = $('ans-badge');
@@ -949,8 +950,9 @@
       if (olm && olm.parentNode) olm.parentNode.insertBefore(lim, olm);
     } else if (m.type === 'model_failed') {
       setStep(m.message || 'الموديل مش راضي يرد.');
-    } else if (m.type === 'done' && m.plan) {
-      state.plan = m.plan; renderPlanMini();
+    } else if (m.type === 'done') {
+      setStep('');
+      if (m.plan) { state.plan = m.plan; renderPlanMini(); }
     } else if (m.type === 'sources') {
       renderSources(m.sources, ansState.meta && ansState.meta.scanned);
     } else if (m.type === 'done') {
