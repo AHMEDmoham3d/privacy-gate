@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { authed, getUser, getLog, saveLog, json, readJson } from '../lib/store.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
+import { ROLES } from '../lib/roles.js';
+import { policyFor, SECTOR_AR } from '../lib/policy.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 const MAX = 500;
@@ -17,16 +19,54 @@ function totals(scans) {
   return t;
 }
 
-/* مفتاح الإضافة: معرّف عشوائي، المخزّن هاشه، والفهرس بيوصّل الهاش للحساب. */
-async function uidFromExtKey(req) {
+/* مفتاح الإضافة: معرّف عشوائي، المخزّن هاشه، والفهرس بيوصّل الهاش للحساب والعضو. */
+async function keyInfo(req) {
   const k = String(req.headers['x-ext-key'] || '');
   if (!/^pgx_[0-9a-f]{32}$/.test(k)) return null;
   const h = crypto.createHash('sha256').update(k).digest('hex');
   const idx = await readJson('xk/' + h + '.json');
-  if (!idx || !idx.uid) return null;
+  if (!idx) return null;
+  if (idx.revoked) return { revoked: true };
+  if (!idx.uid) return null;
   const u = await getUser(idx.uid);
-  if (!u || u.extKeyHash !== h) return null;
-  return u.id;
+  if (!u) return null;
+  if (idx.memberId) {
+    const team = await getTeam(idx.uid);
+    const m = (team.members || []).filter(function (x) { return x.id === idx.memberId; })[0];
+    if (!m) return { revoked: true };
+    return { uid: u.id, user: u, member: m, hash: h };
+  }
+  if (u.extKeyHash !== h) return null;
+  return { uid: u.id, user: u, member: null, hash: h };
+}
+
+/* الهوية اللي السيرفر بيرجّعها للإضافة: مين ده وأنهي مكتب وأنهي سياسة.
+   مفيش أي حاجة من السجل ولا المستندات ولا أسماء أعضاء تانيين. */
+function identityOf(info) {
+  const u = info.user;
+  const isOffice = u.accountType === 'office';
+  const sector = isOffice ? (SECTORS.indexOf(u.sector) >= 0 ? u.sector : 'general') : 'personal';
+  const m = info.member;
+  const pol = policyFor(sector);
+  const out = {
+    ok: true,
+    at: new Date().toISOString(),
+    mode: isOffice ? 'office' : 'individual',
+    policy: pol
+  };
+  if (isOffice) {
+    out.office = { name: (u.officeName || '').trim(), sector: sector, sectorLabel: SECTOR_AR[sector] || sector };
+    out.member = {
+      name: m ? m.name : ((u.officeName || '').trim() || 'صاحب المكتب'),
+      role: m ? m.role : 'owner',
+      roleLabel: ROLES[m ? m.role : 'owner'] || 'صاحب المكتب',
+      department: m ? (m.department || '') : ''
+    };
+  } else {
+    out.office = null;
+    out.member = { name: (u.name || '').trim(), role: 'individual', roleLabel: 'حساب فردي', department: '' };
+  }
+  return out;
 }
 
 /* أنواع الحساس المعروفة — أي مفتاح بره القايمة بيتجمّع في «other». */
@@ -42,7 +82,21 @@ export default async function handler(req, res) {
   res.setHeader('vary', 'origin');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const sessionUid = authed(req);
-  const extUid = sessionUid ? null : await uidFromExtKey(req);
+  const info = sessionUid ? null : await keyInfo(req);
+  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر — اطلب مفتاح جديد.' });
+
+  /* whoami: المفتاح بيقرا هويته بس — مفيش أي بيانات من السجل */
+  if (req.method === 'GET' && String((req.query && req.query.whoami) || '') === '1') {
+    if (sessionUid) {
+      const u0 = await getUser(sessionUid);
+      if (!u0) return json(res, 401, { error: 'auth' });
+      return json(res, 200, identityOf({ uid: sessionUid, user: u0, member: null }));
+    }
+    if (!info) return json(res, 401, { error: 'auth' });
+    return json(res, 200, identityOf(info));
+  }
+
+  const extUid = info ? info.uid : null;
   /* مفتاح الإضافة بيكتب بس. القراءة والمسح بتوكن الحساب. */
   if (extUid && req.method !== 'POST') return json(res, 403, { error: 'scope', message: 'المفتاح ده للكتابة بس.' });
   const uid = sessionUid || extUid;
@@ -96,6 +150,11 @@ export default async function handler(req, res) {
       const messageId = /^m[0-9a-z]{6,40}$/.test(String(b.messageId || '')) ? String(b.messageId) : '';
       scan.messageId = messageId;
       scan.decision = decision;
+      /* الصف بيتنسب للعضو اللي مفتاحه بعت — مش للحساب كله */
+      if (info && info.member) {
+        scan.actor = { name: info.member.name, role: info.member.role,
+          roleLabel: ROLES[info.member.role] || info.member.role, department: info.member.department || '' };
+      }
       if (messageId) {
         const log0 = await getLog(uid);
         const idx = log0.scans.findIndex(function (x) { return x.messageId === messageId; });
@@ -113,7 +172,9 @@ export default async function handler(req, res) {
       /* نفس الفحص بيتسجل كحدث في طبقة التسجيل كمان (امتلك ذكائك). */
       try {
         const team = await getTeam(uid);
-        const actor = actorFrom(user, team, b.actorId);
+        const actor = (info && info.member)
+          ? { id: info.member.id, name: info.member.name, role: info.member.role }
+          : actorFrom(user, team, b.actorId);
         await addEvents(uid, [makeEvent(user, actor, {
           type: 'scan',
           what: scan.label || 'فحص ملف',
