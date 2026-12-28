@@ -4,7 +4,7 @@ import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { modelConfig, composeAnswer, agentReply } from '../lib/model.js';
 import { canSpend, spend, planInfo } from '../lib/plan.js';
-import { modelGate, gateMessage } from '../lib/gate.js';
+import { modelGate, gateMessage, MEDICAL } from '../lib/gate.js';
 import { redact, redactPassages } from '../lib/redact.js';
 import { saveUser } from '../lib/store.js';
 import crypto from 'node:crypto';
@@ -36,9 +36,15 @@ export default async function handler(req, res) {
     }
     const red0 = redact(qa, user.sector);
     const safeQ = red0.text;
-    /* لو الرسالة فيها حاجة اتعمّت، الوكيل يعرضها قبل ما تتبعت */
-    if (red0.removed > 0 && (req.body || {}).previewOk !== true) {
-      return json(res, 200, { mode: 'agent', preview: true, original: qa, safe: safeQ, removed: red0.removed, types: red0.types, connected: true, plan: planInfo(user) });
+    /* المعاينة قبل الإرسال في الوكيل:
+       - عيادة/معمل/محاماة: كل رسالة، حتى لو الكاشف ما لقاش حاجة.
+       - باقي القطاعات: أول رسالة في المحادثة + أي رسالة فيها حاجة اتعمّت. */
+    const body0 = req.body || {};
+    const strictSector = MEDICAL.indexOf(user.sector) >= 0;
+    const needPreview = body0.previewOk !== true && (strictSector || body0.first === true || red0.removed > 0);
+    if (needPreview) {
+      return json(res, 200, { mode: 'agent', preview: true, original: qa, safe: safeQ, removed: red0.removed,
+        types: red0.types, strict: strictSector, connected: true, plan: planInfo(user) });
     }
     const safeHistory = (Array.isArray((req.body || {}).history) ? req.body.history : []).slice(-8).map(function (m) {
       return { role: m && m.role, text: redact(String((m && m.text) || ''), user.sector).text };

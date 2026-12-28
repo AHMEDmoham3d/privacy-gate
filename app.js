@@ -1666,13 +1666,15 @@
     }
     var holder = agentPushReply('<span class="msg-note">بيبعت…</span>');
     try {
-      var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8), previewOk: !!previewOk });
+      var d = await API.ask({ mode: 'agent', q: q, actorId: state.actorId, history: agentHistory.slice(-8), previewOk: !!previewOk, first: agentHistory.length <= 1 });
       if (d.plan) { state.plan = d.plan; renderPlanMini(); }
       if (typeof d.connected === 'boolean') { state.model = { connected: d.connected }; renderModelState(); }
       var body;
       if (d.preview) {
         var pbody = holder.querySelector('.body');
-        pbody.innerHTML = '<b>رسالتك فيها حاجة هتتعمى قبل ما تتبعت.</b><br>ده اللي هيوصل للموديل بالظبط:<div class="preview-body"></div>';
+        pbody.innerHTML = (d.removed > 0
+          ? '<b>رسالتك فيها حاجة هتتعمى قبل ما تتبعت.</b><br>ده اللي هيوصل للموديل بالظبط:<div class="preview-body"></div>'
+          : '<b>هيتبعت للموديل زي ما هي — الكاشف ملقاش حاجة تتعمى.</b><br>راجعها قبل الإرسال:<div class="preview-body"></div>');
         pbody.querySelector('.preview-body').textContent = d.safe || '';
         var pa = document.createElement('div'); pa.className = 'msg-actions';
         var sendNow = document.createElement('button');
