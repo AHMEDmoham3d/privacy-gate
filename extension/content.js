@@ -248,6 +248,8 @@
   document.addEventListener('submit', function (e) {
     var el = findComposer();
     if (!el) return;
+    /* بس الفورم اللي جواه خانة الكتابة — مش أي فورم تاني في الصفحة */
+    if (!(e.target && e.target.contains && e.target.contains(el))) return;
     guard(el, e);
   }, true);
 
