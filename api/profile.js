@@ -4,7 +4,7 @@ import { getTeam } from '../lib/team.js';
 import { getKb, totals } from '../lib/kb.js';
 import { computeProfile } from '../lib/profile.js';
 import { ROLES } from '../lib/roles.js';
-import { getRollup, topTerms } from '../lib/rollup.js';
+import { getRollup, topTerms, bump } from '../lib/rollup.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return json(res, 405, { error: 'method' });
@@ -18,7 +18,11 @@ export default async function handler(req, res) {
     const kb = await getKb(uid);
     const p = computeProfile(user, team, events, totals(kb), (req.query && req.query.actorId) || '');
     /* البروفايل المتخزّن: بيتحدّث مع كل حدث — بنعرضه جنب المحسوب عشان الفرق يبان. */
-    const roll = await getRollup(uid);
+    let roll = await getRollup(uid);
+    /* مكتب قديم اتسجلت أحداثه قبل ما البروفايل المتخزّن يوجد: بنبنيه مرة واحدة من السجل. */
+    if (!roll && events.length) {
+      try { roll = await bump(uid, events.slice().reverse()); } catch (e) { roll = null; }
+    }
     const stored = roll ? {
       events: roll.events, byType: roll.byType, firstAt: roll.firstAt, lastAt: roll.lastAt,
       updatedAt: roll.updatedAt, people: Object.keys(roll.byActor).map(function (k) { return roll.byActor[k]; }),
