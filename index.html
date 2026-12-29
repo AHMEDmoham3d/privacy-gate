@@ -282,7 +282,7 @@
           </svg>
           <strong>ارفع مستند أو ارميه هنا</strong>
           <span>txt · csv · md · json · xlsx · docx (حتى ٤ م.ب للملف)</span>
-          <input type="file" id="doc-input" accept=".txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx" multiple hidden>
+          <input type="file" id="doc-input" accept=".txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx,.pdf" multiple hidden>
           </div>
         </details>
         <p class="msg" id="upload-note"></p>
@@ -429,7 +429,7 @@
           <li>الفحص بقواعد ورياضيات، مش موديل ذكاء اصطناعي. النتيجة ثابتة وتقدر تتأكد منها بنفسك.</li>
           <li>اللي مش معروف بيتكتب «غير معروف» — مش بنخمّن اسم حد ولا تاريخ.</li>
           <li>التقرير بيقول إن البيانات «مكتوبة في مكان مش مأمّن» — مش إنها «اتسرّبت». مفيش حد يعرف مين شافها.</li>
-          <li>الملفات المدعومة: txt · csv · json · xlsx (الشيت الأول). PDF و.docx و.xls القديم لأ — حوّلهم نص أو CSV.</li>
+          <li>الملفات المدعومة في المساحة: txt · csv · md · json · xlsx (الشيت الأول) · docx · PDF فيه نص. الـPDF الممسوح (سكانر) مش هيتقرا — محتاج OCR.</li>
           <li>السجل بيحفظ الأعداد واسم الملف بس. لو عايز تمسحه، قول لنا.</li>
         </ul>
       </div>
@@ -440,6 +440,8 @@
 
 <script src="engine.js"></script>
 <script src="xlsx.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="pdftext.js"></script>
 <script src="samples.js"></script>
 <script src="app.js"></script>
 </body>

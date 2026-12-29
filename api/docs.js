@@ -7,6 +7,17 @@ import { addEvents, makeEvent } from '../lib/events.js';
 
 export const config = { api: { bodyParser: { sizeLimit: '6mb' } } };
 
+/* تنظيف النص اللي جاي من الملفات: PDF بيحط محارف تحكم للاتجاه، ولازم تتشال قبل التخزين */
+function cleanText(t) {
+  return String(t || '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u00ad]/g, '')
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function meta(d) {
   return { id: d.id, name: d.name, kind: d.kind, chars: d.chars, chunks: (d.chunks || []).length, addedAt: d.addedAt, addedBy: d.addedBy || '' };
 }
@@ -64,7 +75,7 @@ export default async function handler(req, res) {
       kind = String(b.kind || 'text').slice(0, 12);
     }
 
-    text = text.replace(/\u0000/g, '').replace(/\r\n?/g, '\n').trim();
+    text = cleanText(text.replace(/\r\n?/g, '\n'));
     if (text.length < 20) return json(res, 400, { error: 'empty', message: 'المستند فاضي أو أقل من ٢٠ حرف.' });
     if (text.length > MAX_DOC_CHARS) return json(res, 413, { error: 'big', message: 'المستند أكبر من الحد (' + Math.round(MAX_DOC_CHARS / 1000) + ' ألف حرف). قسّمه على ملفات.' });
 

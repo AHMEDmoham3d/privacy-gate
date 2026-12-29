@@ -719,7 +719,7 @@
   }
 
   /* ==================== المساحة: اسأل مستندات المكتب ==================== */
-  var DOC_ACCEPT = '.txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx';
+  var DOC_ACCEPT = '.txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx,.pdf';
 
   function toBase64(buf) {
     var bytes = new Uint8Array(buf), bin = '', chunk = 0x8000;
@@ -771,13 +771,24 @@
 
   async function uploadOne(file) {
     var name = file.name || 'مستند';
-    if (/\.(pdf|doc|xls|zip|rar|pptx|ppt)$/i.test(name)) {
-      throw new Error('"' + name + '" مش مدعوم. المدعوم: txt · csv · md · json · xlsx · docx. لو PDF: افتحه وانسخ النص في ملف txt.');
+    if (/\.(doc|xls|zip|rar|pptx|ppt)$/i.test(name)) {
+      throw new Error('"' + name + '" مش مدعوم. المدعوم: txt · csv · md · json · xlsx · docx · PDF. لو .doc قديم: افتحه في Word واحفظه .docx.');
     }
     if (file.size > 4 * 1024 * 1024) throw new Error('"' + name + '" أكبر من ٤ م.ب — قسّمه.');
     if (/\.docx$/i.test(name)) {
       var buf = await file.arrayBuffer();
       return API.addDoc({ name: name, b64: toBase64(buf), actorId: state.actorId });
+    }
+    if (/\.pdf$/i.test(name)) {
+      var pb = await file.arrayBuffer();
+      var note = $('upload-note');
+      var res2 = await window.PGPdf.toText(pb, function (p, n) {
+        if (note) note.textContent = 'بنقرا "' + name + '" — صفحة ' + p + ' من ' + n;
+      });
+      if (res2.text.length < 20) {
+        throw new Error('"' + name + '" مفيش فيه نص — غالبًا سكانر (صور). اعمله OCR الأول، أو ارفع نسخة نص.');
+      }
+      return API.addDoc({ name: name, text: res2.text, kind: 'pdf', actorId: state.actorId });
     }
     var text;
     if (/\.xlsx$/i.test(name)) {
