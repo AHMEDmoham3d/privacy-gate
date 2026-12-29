@@ -1962,6 +1962,7 @@
         '#renew-layer .renew-k{display:block;font-size:10.5px;color:var(--faint,#9A9182);margin-bottom:2px}',
         '#renew-layer .renew-split b{font-size:12.5px;color:var(--ink,#1B1917);font-weight:500;line-height:1.6}',
         '#renew-layer .renew-paid{font-size:12.5px;color:var(--muted,#6B6357);margin:10px 0 0}',
+        '#renew-layer .renew-meta{font-size:12px;line-height:1.85;color:var(--muted,#6B6357);text-align:center;margin:0 0 14px}',
         '#renew-layer .renew-actions{margin-block-start:16px;display:flex;gap:10px;justify-content:center}',
         '@media (max-width:520px){#renew-layer{padding:16px 12px}#renew-layer .renew-card{padding:34px 20px 20px;border-radius:96px 96px 12px 12px}#renew-layer h1{font-size:26px}}'
       ].join('');
@@ -1971,8 +1972,12 @@
     box.id = 'renew-layer';
     box.setAttribute('dir', 'rtl');
     var stateTxt = sub.state === 'cancelled' ? 'الاشتراك موقوف.' : (sub.state === 'expired' ? 'التجربة خلصت.' : 'الحساب موقوف.');
+    var who = (state.user && ((state.user.officeName || '').trim() || (state.user.name || '').trim() || (state.user.email || '').trim())) || '';
+    var planTxt = (state.plan && state.plan.plan === 'paid') ? 'مدفوعة' : 'مجانية';
+    var metaTxt = (who ? who + ' · ' : '') + 'الخطة ' + planTxt;
     box.innerHTML = '<div class="renew-card">' +
       '<h1>المساحة موقوفة</h1>' +
+      '<p class="renew-meta">' + esc(metaTxt) + '</p>' +
       '<p class="renew-lead"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
       '<p class="renew-note">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
       '<div class="renew-split">' +

@@ -41,6 +41,36 @@
     .adm td:first-child,.adm th:first-child{white-space:nowrap}
     .adm #out > div[style]{border-radius:var(--r-sm)}
   }
+
+  /* على الموبايل الجدول بيتحول كروت — سطر أفقي بيتسحب مفيش حد بيقراه */
+  @media (max-width:600px){
+    .adm table{min-width:0; display:block; border-collapse:separate; border-spacing:0; font-size:13px}
+    .adm thead{display:none}
+    .adm tbody{display:block}
+    .adm tbody tr{
+      display:grid; grid-template-columns:1fr 1fr; gap:0 14px;
+      border:1px solid var(--line); border-radius:var(--r-sm);
+      background:var(--surface); padding:13px 15px 11px; margin-bottom:10px;
+    }
+    .adm tbody tr:hover td{background:transparent}
+    .adm tbody td{border:0; padding:7px 0 0; min-width:0; vertical-align:top}
+    .adm tbody td::before{
+      content:attr(data-label); display:block;
+      font-size:10.5px; color:var(--muted); line-height:1.7; margin-bottom:1px;
+    }
+    .adm tbody td:first-child{
+      grid-column:1 / -1; padding-top:0; padding-bottom:9px; margin-bottom:3px;
+      border-bottom:1px solid var(--line-2); font-size:15px; white-space:normal;
+    }
+    .adm tbody td:first-child::before{display:none}
+    .adm tbody td[data-label="حركة"]{
+      grid-column:1 / -1; display:flex; gap:8px; flex-wrap:wrap;
+      padding-top:11px; margin-top:6px; border-top:1px solid var(--line-2);
+    }
+    .adm tbody td[data-label="حركة"]::before{display:none}
+    .adm tbody td[data-label="حركة"] .btn{flex:1; text-align:center; min-width:88px}
+    .adm .num{white-space:normal}
+  }
 </style>
 </head>
 <body>
@@ -114,20 +144,20 @@
       var subTxt = SUB[sub.state] || sub.state || '—';
       var left = (sub.state === 'trial' || sub.state === 'paid') ? (sub.daysLeft + ' يوم') : '—';
       return '<tr>' +
-        '<td>' + esc(a.name || '—') + '<div style="font-size:11.5px;color:var(--faint)">' + esc(SECTOR[a.sector] || a.sector) + ' · ' + (a.accountType === 'office' ? 'مكتب' : 'فرد') + '</div></td>' +
-        '<td>' + (sub.state === 'cancelled' ? '<span class="badge off">موقوف</span>' : esc(subTxt)) + '</td>' +
-        '<td class="num">' + esc(left) + '</td>' +
-        '<td class="num">' + (a.paidTotal || 0) + ' <span style="font-size:11px;color:var(--faint)">مسجل يدوي · ' + (a.paymentsCount || 0) + ' دفعة</span></td>' +
-        '<td class="num">' + ((a.modelCost && a.modelCost.totalEGP) || 0) + ' <span style="font-size:11px;color:var(--faint)">' + ((a.modelCost && a.modelCost.calls) || 0) + ' نداء</span></td>' +
-        '<td>' + (a.consent
+        '<td data-label="المكتب">' + esc(a.name || '—') + '<div style="font-size:11.5px;color:var(--faint)">' + esc(SECTOR[a.sector] || a.sector) + ' · ' + (a.accountType === 'office' ? 'مكتب' : 'فرد') + '</div></td>' +
+        '<td data-label="الاشتراك">' + (sub.state === 'cancelled' ? '<span class="badge off">موقوف</span>' : esc(subTxt)) + '</td>' +
+        '<td class="num" data-label="الباقي">' + esc(left) + '</td>' +
+        '<td class="num" data-label="مدفوع (مسجل يدوي)">' + (a.paidTotal || 0) + ' <span style="font-size:11px;color:var(--faint)">مسجل يدوي · ' + (a.paymentsCount || 0) + ' دفعة</span></td>' +
+        '<td class="num" data-label="تكلفة الموديل">' + ((a.modelCost && a.modelCost.totalEGP) || 0) + ' <span style="font-size:11px;color:var(--faint)">' + ((a.modelCost && a.modelCost.calls) || 0) + ' نداء</span></td>' +
+        '<td data-label="موافقة الموديل">' + (a.consent
           ? '<span class="badge on">مفتوحة' + (a.optIn ? ' + مشغّل' : '') + '</span>'
           : '<span class="badge off">مقفولة</span>') + '</td>' +
-        '<td class="num">' + a.members + '</td>' +
-        '<td class="num">' + a.docs + '</td>' +
-        '<td class="num">' + a.questions + '</td>' +
-        '<td class="num">' + a.scans + '</td>' +
-        '<td class="num">' + fmt(a.lastAt) + '</td>' +
-        '<td style="white-space:nowrap">' +
+        '<td class="num" data-label="أعضاء">' + a.members + '</td>' +
+        '<td class="num" data-label="مستندات">' + a.docs + '</td>' +
+        '<td class="num" data-label="أسئلة">' + a.questions + '</td>' +
+        '<td class="num" data-label="فحوصات">' + a.scans + '</td>' +
+        '<td class="num" data-label="آخر نشاط">' + fmt(a.lastAt) + '</td>' +
+        '<td data-label="حركة" style="white-space:nowrap">' +
           (sub.state === 'cancelled'
             ? '<button class="btn ghost sm" data-act="reactivate" data-id="' + esc(a.id) + '">رجّع</button>'
             : '<button class="btn ghost sm" data-act="cancel" data-id="' + esc(a.id) + '">أوقف</button>') +
