@@ -6,38 +6,40 @@
 <title>لوحة الأدمن — أرقام وحالة بس</title>
 <link rel="stylesheet" href="styles.css">
 <style>
-  /* لوحة الأدمن — الجدول هو الشكل: سطور رفيعة، رأس ثابت، أرقام tabular. */
-  .adm{max-width:1240px;margin:0 auto;padding:22px 18px 44px}
-  .adm h1{font-size:22px;font-weight:600;line-height:1.4}
-  .adm > .fine{color:var(--muted);font-size:12.5px;line-height:1.85;max-width:92ch}
-  #gate{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;max-width:600px}
+  /* لوحة الأدمن — الجدول هو الشكل: ورق دافي، سطور شعر، رأس ثابت، أرقام سيريف. */
+  .adm{max-width:1240px;margin:0 auto;padding:30px 22px 52px}
+  .adm h1{font-family:var(--serif);font-size:32px;font-weight:400;line-height:1.2}
+  .adm > .fine{color:var(--muted);font-size:12.5px;line-height:1.9;max-width:92ch}
+  #gate{background:var(--surface);border:1px solid var(--line);border-radius:var(--arch) var(--arch) var(--r) var(--r);padding:30px 24px 18px;max-width:620px}
   .adm .row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
   .adm input{flex:1;max-width:420px}
-  #sum{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:0 !important;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2);overflow:hidden;margin:12px 0 16px !important}
-  #sum > div{padding:9px 12px;border-inline-start:1px solid var(--line-2);min-width:0}
+  #sum{display:grid !important;grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:0 !important;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;margin:14px 0 16px !important;background:transparent}
+  #sum > div{padding:11px 13px;border-inline-start:1px solid var(--line-2);min-width:0}
   #sum > div:nth-child(5n+1){border-inline-start:0}
   #sum > div:nth-child(n+6){border-top:1px solid var(--line-2)}
-  #sum > div > div:first-child{font-size:18px !important;font-weight:600 !important;line-height:1.5 !important;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #sum > div > div:last-child{font-size:11px !important;color:var(--muted) !important;line-height:1.7 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sum > div > div:first-child{font-family:var(--serif);font-size:26px !important;font-weight:400 !important;line-height:1.2 !important;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sum > div > div:last-child{font-size:10.5px !important;color:var(--muted) !important;line-height:1.7 !important;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adm-charts{margin:0 0 16px}
   .adm table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
-  .adm th,.adm td{border-bottom:1px solid var(--line-2);padding:8px;text-align:start;vertical-align:top}
-  .adm th{background:var(--surface-2);font-weight:600;font-size:11px;color:var(--muted);position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line);white-space:nowrap}
+  .adm th,.adm td{border-bottom:1px solid var(--line-2);padding:9px 8px;text-align:start;vertical-align:top}
+  .adm th{background:var(--paper);font-weight:500;font-size:10px;color:var(--muted);position:sticky;top:0;z-index:1;border-bottom:1px solid var(--line);white-space:nowrap}
   .adm tbody tr:hover td{background:var(--surface-2)}
   .adm .num{white-space:nowrap;font-variant-numeric:tabular-nums}
-  .badge{display:inline-block;border:1px solid var(--line);background:var(--surface-2);padding:1px 8px;border-radius:999px;font-size:11px;white-space:nowrap;line-height:1.8}
-  .badge.on{background:var(--accent);border-color:var(--accent);color:#FCFCFA}
+  .badge{display:inline-block;border:1px solid var(--line);background:transparent;padding:1px 9px;border-radius:var(--pill);font-size:10.5px;white-space:nowrap;line-height:1.9}
+  .badge.on{background:var(--ink);border-color:var(--ink);color:#FBF7EE}
   .badge.off{color:var(--muted);border-color:var(--line);background:transparent}
   @media (max-width:980px){
+    .adm{padding:22px 14px 40px}
+    .adm h1{font-size:26px}
     #sum{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
     #sum > div:nth-child(5n+1){border-inline-start:1px solid var(--line-2)}
     #sum > div:nth-child(2n+1){border-inline-start:0}
     #sum > div:nth-child(n+3){border-top:1px solid var(--line-2)}
-    .adm{padding:16px 12px 32px}
-    /* الجدول ١٢ عمود: بيتزح جانبيًا بدل ما يتعصر — والاسم مايتكسرش على ٤ سطور */
+    #sum > div > div:first-child{font-size:22px !important}
     .adm table{min-width:780px}
     .adm th,.adm td{padding:7px 6px}
     .adm td:first-child,.adm th:first-child{white-space:nowrap}
-    .adm #out > div[style]{border-radius:10px}
+    .adm #out > div[style]{border-radius:var(--r-sm)}
   }
 </style>
 </head>
@@ -63,12 +65,14 @@
       <span class="fine" id="stamp" style="color:var(--muted);font-size:13px"></span>
     </div>
     <div id="sum" class="stats" style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 16px"></div>
+    <div class="adm-charts" id="adm-charts" hidden></div>
     <div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px;background:var(--surface)">
       <table id="tbl"></table>
     </div>
   </div>
 </div>
 
+<script src="charts.js"></script>
 <script>
 (function () {
   var KEY = 'pg.admin.token';
@@ -79,7 +83,7 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    return '\u2068' + d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '\u2069';
   }
   var SECTOR = { clinic: 'عيادة', lab: 'معمل', law: 'محاماة', accounting: 'محاسبة', general: 'عام' };
 
@@ -153,6 +157,8 @@
         load(sessionStorage.getItem(KEY) || '');
       });
     });
+    var ch = document.getElementById('adm-charts');
+    if (ch && window.PGCharts) { window.PGCharts.monthly(ch, j); ch.hidden = false; }
     $('msg').textContent = '';
     return true;
   }

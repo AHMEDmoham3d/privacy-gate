@@ -20,7 +20,7 @@
     if (!iso) return 'تاريخ غير معروف';
     var d = new Date(iso);
     if (isNaN(d)) return iso;
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    return '\u2068' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '\u2069';
   }
   function fmtWhen(iso) {
     if (!iso) return '';
@@ -28,7 +28,7 @@
     var hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
     var ap = hh >= 12 ? 'م' : 'ص';
     hh = hh % 12 || 12;
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + hh + ':' + mm + ' ' + ap;
+    return '\u2068' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + hh + ':' + mm + ' ' + ap + '\u2069';
   }
 
 
@@ -1947,18 +1947,23 @@
       var st = document.createElement('style');
       st.id = 'renew-style';
       st.textContent = [
-        '#renew-layer{position:fixed;inset:0;z-index:9999;background:var(--paper,#F1EFE9);overflow:auto;padding:40px 20px;font-family:inherit;display:flex;justify-content:center}',
-        '#renew-layer .renew-card{width:100%;max-width:560px;margin:auto;background:var(--surface,#FBFAF6);border:1px solid var(--line,#DED9CE);border-radius:14px;padding:34px 32px 26px;position:relative}',
-        '#renew-layer .renew-card:before{content:"";position:absolute;inset-block-start:-1px;inset-inline-start:-1px;inset-inline-end:-1px;height:2px;border-radius:14px 14px 0 0;background:var(--accent,#1E3A5F)}',
-        '#renew-layer h1{font-size:24px;line-height:1.45;font-weight:600;color:var(--ink,#171613);margin:0 0 14px;letter-spacing:0}',
-        '#renew-layer p{margin:0 0 14px}',
-        '#renew-layer .renew-lead{font-size:15px;line-height:1.9;color:var(--ink-2,#3B3831)}',
-        '#renew-layer .renew-lead b{color:var(--ink,#171613);font-weight:600}',
-        '#renew-layer .renew-note{font-size:14px;line-height:1.9;color:var(--muted,#6B675E)}',
-        '#renew-layer .renew-note b{color:var(--ink-2,#3B3831);font-weight:600}',
-        '#renew-layer .renew-date{font-size:13px;line-height:1.8;color:var(--faint,#97928A);margin:0;padding-block-start:14px;border-block-start:1px solid var(--line-2,#EAE7DE)}',
-        '#renew-layer .renew-actions{margin-block-start:22px;display:flex;gap:10px}',
-        '@media (max-width:520px){#renew-layer{padding:16px 12px}#renew-layer .renew-card{padding:26px 18px 20px;border-radius:12px}#renew-layer h1{font-size:21px}}'
+        '#renew-layer{position:fixed;inset:0;z-index:9999;background:var(--paper,#F7F2E7);overflow:auto;padding:40px 20px;font-family:inherit;display:flex;justify-content:center}',
+        '#renew-layer .renew-card{width:100%;max-width:560px;margin:auto;background:var(--surface,#FBF7EE);border:1px solid var(--line,#E4DCCB);border-radius:118px 118px 12px 12px;padding:46px 34px 26px;position:relative}',
+        '#renew-layer h1{font-family:var(--serif,Georgia,serif);font-size:34px;line-height:1.2;font-weight:400;color:var(--ink,#1B1917);margin:0 0 12px;letter-spacing:0;text-align:center}',
+        '#renew-layer p{margin:0 0 12px}',
+        '#renew-layer .renew-lead{font-size:14.5px;line-height:1.9;color:var(--ink-2,#3A342C)}',
+        '#renew-layer .renew-lead b{color:var(--ink,#1B1917);font-weight:600}',
+        '#renew-layer .renew-note{font-size:13.5px;line-height:1.9;color:var(--muted,#6B6357)}',
+        '#renew-layer .renew-note b{color:var(--ink-2,#3A342C);font-weight:600}',
+        '#renew-layer .renew-date{font-size:12.5px;line-height:1.8;color:var(--faint,#9A9182);margin:0;padding-block-start:12px;border-block-start:1px solid var(--line-2,#EFE7D7)}',
+        '#renew-layer .renew-split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:16px 0 4px;border:1px solid var(--line,#E4DCCB);border-radius:10px;overflow:hidden}',
+        '#renew-layer .renew-split > div{padding:11px 14px;border-inline-start:1px solid var(--line-2,#EFE7D7)}',
+        '#renew-layer .renew-split > div:first-child{border-inline-start:0}',
+        '#renew-layer .renew-k{display:block;font-size:10.5px;color:var(--faint,#9A9182);margin-bottom:2px}',
+        '#renew-layer .renew-split b{font-size:12.5px;color:var(--ink,#1B1917);font-weight:500;line-height:1.6}',
+        '#renew-layer .renew-paid{font-size:12.5px;color:var(--muted,#6B6357);margin:10px 0 0}',
+        '#renew-layer .renew-actions{margin-block-start:16px;display:flex;gap:10px;justify-content:center}',
+        '@media (max-width:520px){#renew-layer{padding:16px 12px}#renew-layer .renew-card{padding:34px 20px 20px;border-radius:96px 96px 12px 12px}#renew-layer h1{font-size:26px}}'
       ].join('');
       document.head.appendChild(st);
     }
@@ -1970,7 +1975,12 @@
       '<h1>المساحة موقوفة</h1>' +
       '<p class="renew-lead"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
       '<p class="renew-note">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
+      '<div class="renew-split">' +
+        '<div><span class="renew-k">بيفضل شغال</span><b>الفحص على جهازك</b></div>' +
+        '<div><span class="renew-k">بيقف</span><b>مساحة المكتب · السجل · التصدير</b></div>' +
+      '</div>' +
       (sub.trialEnd ? '<p class="renew-date">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
+      (sub.paidTotal ? '<p class="renew-paid">مدفوع مسجل: ' + esc(sub.paidTotal) + ' ج' + (sub.paidUntil ? ' · آخره ' + esc(fmtDate(sub.paidUntil)) : '') + '</p>' : '') +
       '<div class="renew-actions"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>' +
       '</div>';
     document.body.appendChild(box);
