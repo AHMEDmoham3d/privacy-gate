@@ -356,7 +356,11 @@
     if (paste.length > 20) files.push({ name: 'نص ملصوق', text: paste });
     if (!files.length) return;
     state.files = files;
+    /* نفس سياسة التعمية اللي السيرفر بيستخدمها — عشان الرقم اللي بنقوله هو الرقم اللي بيتعمّى */
     state.result = E.analyze({ files: files, sector: state.sector });
+    if (window.PGRedact && typeof window.PGRedact.applyToReport === 'function') {
+      try { state.result = window.PGRedact.applyToReport(state.result, files, E); } catch (e) {}
+    }
     renderFiles();
     renderReport();
     $('scan-panel').hidden = true;

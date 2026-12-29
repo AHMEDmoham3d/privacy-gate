@@ -30,6 +30,8 @@ function arDate(iso) {
   const p = function (n) { return (n < 10 ? '0' : '') + n; };
   return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' — ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
+/* الأرقام هنا من profile (محسوب من events) ومن events نفسها — البروفايل المتخزّن (rollup)
+   مش داخل في التقرير خالص. لو الاتنين اختلفوا، التقرير بياخد السجل. */
 function reportHtml(user, profile, kb, t, events, hash, snapshotAt) {
   const counts = profile.counts || {};
   const modelCalls = events.filter(function (e) {
@@ -64,7 +66,9 @@ function reportHtml(user, profile, kb, t, events, hash, snapshotAt) {
     '<p>ده سجل للأحداث اللي حصلت في حساب المكتب في الفترة المذكورة. كل رقم تحت محسوب من سجل الأحداث نفسه، ومكتوب جنبه من فين جاي.</p>' +
     '<p><b>ده مش شهادة، ومش اعتماد من أي جهة.</b> المنتج مش معتمد من أي جهة تنظيمية، والتقرير مش بيقول إن حد «متوافق» مع أي قانون.</p>' +
 
-    '<h2>الأرقام ومصدرها</h2><table><thead><tr><th>البند</th><th>الرقم</th><th>مصدره</th></tr></thead><tbody>' +
+    '<h2>الأرقام ومصدرها</h2>' +
+    '<p class="muted">كل رقم تحت محسوب من <b>سجل الأحداث مباشرة</b> لحظة إنتاج التقرير — مش من عدّاد مخزّن. لو في أي مكان تاني في المنتج رقم مختلف، التقرير هو الصح والسجل هو المرجع.</p>' +
+    '<table><thead><tr><th>البند</th><th>الرقم</th><th>مصدره</th></tr></thead><tbody>' +
     row('أحداث مسجلة', events.length, 'سجل الأحداث — كل حدث بوقته وبالشخص اللي عمله') +
     row('أسئلة', counts.question || 0, 'أحداث نوع «سؤال»') +
     row('إجابات', counts.answer || 0, 'أحداث نوع «إجابة»') +
