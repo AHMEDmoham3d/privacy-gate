@@ -98,10 +98,6 @@
     }
   }
 
-  function esc(s) {
-    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
   function hideBanner() {
     if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
     banner = null;
@@ -169,23 +165,21 @@
     el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
   }
 
-  function showBanner(el, text, result, id, sec) {
+  function mk(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  }
+
+  /* الشريط بيتبني بعناصر DOM مش innerHTML — جوجل (جيميني) بتمنع TrustedHTML وinnerHTML بيرمي خطأ */
+  function showBanner(elx, text, result, id, sec) {
     hideBanner();
     ensureCss();
-    var byType = result.byType, order = Object.keys(byType).filter(function (t) { return byType[t].total > 0; })
+    var byType = result.byType;
+    var order = Object.keys(byType).filter(function (t) { return byType[t].total > 0; })
       .sort(function (a, b) { return byType[b].total - byType[a].total; });
-    var chips = order.slice(0, 6).map(function (t) {
-      var meta = E.TYPES[t] || { label: t };
-      var isBlocked = IDENT && IDENT.policy && (IDENT.policy.block || []).indexOf(t) >= 0;
-      return '<span class="pg-chip' + (isBlocked || meta.risk === 'critical' ? ' crit' : '') + '">' + esc((result.finding && result.finding[t]) || meta.label) + ' · ' + byType[t].total + '</span>';
-    }).join('');
-    var samples = result.hits.slice(0, 4).map(function (h) {
-      return '<div class="pg-sample"><bdi>' + esc(h.masked) + '</bdi> <span>' + esc(E.TYPES[h.type] ? E.TYPES[h.type].label : h.type) + '</span></div>';
-    }).join('');
 
-    banner = document.createElement('div');
-    banner.setAttribute('dir', 'rtl');
-    banner.className = 'pg-banner';
     var head, fine;
     if (!IDENT) {
       head = 'الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر حساس' : ' عناصر حساسة');
@@ -201,54 +195,80 @@
         (blocked ? blocked + ' من العناصر دي ممنوع تطلع لأداة خارجية' : 'مفيش عنصر ممنوع في السياسة، بس راجع بنفسك') + '.';
     } else {
       head = 'الرسالة دي فيها ' + result.total + (result.total === 1 ? ' عنصر من بياناتك الشخصية' : ' عناصر من بياناتك الشخصية');
-      fine = 'حساب فردي: رقمك القومي وبطاقتك وحسابك البنكي مش بيتشاركوا. التعمية بتحصل على جهازك.';
+      fine = 'حساب فردي: رقمك القومي وبطاقتك وحسابك البنكي مش بيتشاركوا.';
     }
 
-    banner.innerHTML =
-      '<div class="pg-in">' +
-        '<div class="pg-top"><b>' + esc(head) + '</b>' +
-        '<button class="pg-x" aria-label="إغلاق">×</button></div>' +
-        '<div class="pg-chips">' + chips + '</div>' +
-        '<div class="pg-samples">' + samples + '</div>' +
-        '<div class="pg-actions">' +
-          '<button class="pg-btn primary" data-a="masked">ابعت المعمّى</button>' +
-          '<button class="pg-btn" data-a="edit">عدّل</button>' +
-          '<button class="pg-btn ghost" data-a="raw">ابعت زي ما هو</button>' +
-        '</div>' +
-        '<div class="pg-fine">' + esc(fine) + ' التعمية بتحصل على جهازك، واللي بيتبعت للحساب نوع الحساس وعدده وقرارك — مش النص.</div>' +
-      '</div>';
+    banner = document.createElement('div');
+    banner.setAttribute('dir', 'rtl');
+    banner.className = 'pg-banner';
+
+    var box = mk('div', 'pg-in');
+    var top = mk('div', 'pg-top');
+    top.appendChild(mk('b', null, head));
+    var x = mk('button', 'pg-x', '\u00d7');
+    x.setAttribute('aria-label', 'إغلاق');
+    top.appendChild(x);
+    box.appendChild(top);
+
+    var chips = mk('div', 'pg-chips');
+    order.slice(0, 6).forEach(function (t) {
+      var meta = E.TYPES[t] || { label: t };
+      var isBlocked = IDENT && IDENT.policy && (IDENT.policy.block || []).indexOf(t) >= 0;
+      chips.appendChild(mk('span', 'pg-chip' + (isBlocked || meta.risk === 'critical' ? ' crit' : ''),
+        ((result.finding && result.finding[t]) || meta.label) + ' \u00b7 ' + byType[t].total));
+    });
+    box.appendChild(chips);
+
+    var samples = mk('div', 'pg-samples');
+    result.hits.slice(0, 4).forEach(function (h) {
+      var row = mk('div', 'pg-sample');
+      row.appendChild(mk('bdi', null, h.masked));
+      row.appendChild(mk('span', null, E.TYPES[h.type] ? E.TYPES[h.type].label : h.type));
+      samples.appendChild(row);
+    });
+    box.appendChild(samples);
+
+    var actions = mk('div', 'pg-actions');
+    var bMasked = mk('button', 'pg-btn primary', 'ابعت المعمّى'); bMasked.setAttribute('data-a', 'masked');
+    var bEdit = mk('button', 'pg-btn', 'عدّل'); bEdit.setAttribute('data-a', 'edit');
+    var bRaw = mk('button', 'pg-btn ghost', 'ابعت زي ما هو'); bRaw.setAttribute('data-a', 'raw');
+    actions.appendChild(bMasked); actions.appendChild(bEdit); actions.appendChild(bRaw);
+    box.appendChild(actions);
+
+    box.appendChild(mk('div', 'pg-fine', fine + ' التعمية بتحصل على جهازك، واللي بيتبعت للحساب نوع الحساس وعدده وقرارك — مش النص.'));
+    banner.appendChild(box);
     document.documentElement.appendChild(banner);
 
-    banner.querySelector('.pg-x').addEventListener('click', function (e) {
+    x.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       report(result, sec, id, 'cancelled');
       hideBanner();
     });
 
-    banner.querySelector('[data-a="masked"]').addEventListener('click', function (e) {
+    bMasked.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
-      var raw = composerText(el);
+      var raw = composerText(elx);
       var out = R ? R.redact(raw, sec).text : raw;
       hideBanner();
-      setComposerText(el, out);
+      setComposerText(elx, out);
       approved = out;
       report(result, sec, id, 'sent_masked');
-      setTimeout(function () { doSend(el); }, 80);
+      setTimeout(function () { doSend(elx); }, 80);
     });
 
-    banner.querySelector('[data-a="edit"]').addEventListener('click', function (e) {
+    bEdit.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       report(result, sec, id, 'edited');
       hideBanner();
-      try { el.focus(); } catch (err) {}
+      try { elx.focus(); } catch (err) {}
     });
 
-    banner.querySelector('[data-a="raw"]').addEventListener('click', function (e) {
+    bRaw.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
-      approved = composerText(el);
+      approved = composerText(elx);
       hideBanner();
       report(result, sec, id, 'sent_raw');
-      doSend(el);
+      doSend(elx);
     });
   }
 
