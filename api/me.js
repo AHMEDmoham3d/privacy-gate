@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { authed, getUser, saveUser, publicUser, json, writeJson } from '../lib/store.js';
+import { authed, getUser, saveUser, publicUser, json, writeJson, addToIndex } from '../lib/store.js';
 import { planInfo, ensurePlan } from '../lib/plan.js';
 import { modelConfig } from '../lib/model.js';
 import { addEvents, makeEvent } from '../lib/events.js';
@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 
-  if (req.method === 'GET') { ensurePlan(user); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), extKeySet: !!user.extKeyHash, extKeyAt: user.extKeyAt || null, model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } }); }
+  if (req.method === 'GET') { ensurePlan(user); await addToIndex(user.id); await saveUser(user); return json(res, 200, { user: publicUser(user), plan: planInfo(user), extKeySet: !!user.extKeyHash, extKeyAt: user.extKeyAt || null, model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } }); }
 
   if (req.method === 'PATCH' || req.method === 'POST') {
     const b = req.body || {};

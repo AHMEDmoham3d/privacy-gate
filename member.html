@@ -89,7 +89,7 @@
       }).join('');
     }
     var topics = mine.length ? mine.map(function (t) { return esc(t.term) + ' (' + t.n + ')'; }).join(' · ') : '';
-    $('qs').innerHTML = (qsHtml || '<p class="fine" style="color:#666">لسه مفيش أسئلة مسجلة باسمك. أول ما تسأل في المساحة، هتظهر هنا.</p>') +
+    $('qs').innerHTML = (qsHtml || '<p class="fine" style="color:#666">مفيش تصحيحات على أسئلتك لحد دلوقتي — يعني مفيش سؤال اترد عليه غلط واتصلح. أسئلتك المسجلة والمواضيع اللي بتسأل فيها تحت.</p>') +
       (topics ? '<p class="fine" style="color:#666;margin-top:10px">أكتر الكلمات في أسئلتك: ' + topics + '</p>' : '');
 
     var openQ = (p.learning && p.learning.stillWrong) ? p.learning.stillWrong : [];
