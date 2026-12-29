@@ -1,6 +1,5 @@
-import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { authed, getUser, json } from '../lib/store.js';
-import { keyInfo } from '../lib/extkey.js';
+import { resolve } from '../lib/extkey.js';
 import { getKb, saveKb, newDocId, chunkText, totals, MAX_DOCS, MAX_TOTAL_CHARS, MAX_DOC_CHARS } from '../lib/kb.js';
 import { docxToText } from '../lib/docx.js';
 import { getTeam, actorFrom } from '../lib/team.js';
@@ -24,18 +23,12 @@ function meta(d) {
 }
 
 export default async function handler(req, res) {
-  const sessionUid = authed(req);
-  const info = sessionUid ? null : await keyInfo(req);
-  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر.' });
-  const uid = sessionUid || (info && info.uid);
-  if (!uid) return json(res, 401, { error: 'auth' });
-  const user = await getUser(uid);
-  if (!user) return json(res, 401, { error: 'auth' });
-  /* حساب موقوف: المساحة والسجل بيتقفلوا — الفحص على الجهاز بيفضل شغال */
-  {
-    const st = await stateOf(user);
-    if (blockedState(st)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st.state, daysLeft: st.daysLeft || 0 }, scanStillWorks: true });
-  }
+  /* فحص الهوية والاشتراك في مكان واحد (lib/extkey.resolve) */
+  const who = await resolve(req);
+  if (!who.ok) return json(res, who.code, who.body);
+  const uid = who.uid;
+  const user = who.user;
+  const info = who.byKey ? who.info : null;
   /* المفتاح بيفتح المساحة للقراءة والسؤال والرفع — المسح لصاحب الحساب بس */
   if (info && req.method === 'DELETE') return json(res, 403, { error: 'scope', message: 'مسح المستندات من صفحة المكتب بس.' });
 

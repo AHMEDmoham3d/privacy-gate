@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 import { authed, getUser, getLog, saveLog, json, readJson } from '../lib/store.js';
-import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { ROLES } from '../lib/roles.js';
+import { resolve, identityOf } from '../lib/extkey.js';
 import { policyFor, SECTOR_AR } from '../lib/policy.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
@@ -20,61 +20,6 @@ function totals(scans) {
   return t;
 }
 
-/* مفتاح الإضافة: معرّف عشوائي، المخزّن هاشه، والفهرس بيوصّل الهاش للحساب والعضو. */
-async function keyInfo(req) {
-  const k = String(req.headers['x-ext-key'] || '');
-  if (!/^pgx_[0-9a-f]{32}$/.test(k)) return null;
-  const h = crypto.createHash('sha256').update(k).digest('hex');
-  const idx = await readJson('xk/' + h + '.json');
-  if (!idx) return null;
-  if (idx.revoked) return { revoked: true };
-  if (!idx.uid) return null;
-  const u = await getUser(idx.uid);
-  if (!u) return null;
-  /* حساب موقوف: المفتاح مش بيفتح whoami ولا الكتابة — الرسالة بتقول التجديد */
-  try {
-    const st = await stateOf(u);
-    if (blockedState(st)) return { revoked: true, reason: 'renew', message: RENEW_MESSAGE, uid: u.id, user: u };
-  } catch (e) {}
-  if (idx.memberId) {
-    const team = await getTeam(idx.uid);
-    const m = (team.members || []).filter(function (x) { return x.id === idx.memberId; })[0];
-    if (!m) return { revoked: true };
-    return { uid: u.id, user: u, member: m, hash: h };
-  }
-  if (u.extKeyHash !== h) return null;
-  return { uid: u.id, user: u, member: null, hash: h };
-}
-
-/* الهوية اللي السيرفر بيرجّعها للإضافة: مين ده وأنهي مكتب وأنهي سياسة.
-   مفيش أي حاجة من السجل ولا المستندات ولا أسماء أعضاء تانيين. */
-function identityOf(info) {
-  const u = info.user;
-  const isOffice = u.accountType === 'office';
-  const sector = isOffice ? (SECTORS.indexOf(u.sector) >= 0 ? u.sector : 'general') : 'personal';
-  const m = info.member;
-  const pol = policyFor(sector);
-  const out = {
-    ok: true,
-    at: new Date().toISOString(),
-    mode: isOffice ? 'office' : 'individual',
-    policy: pol
-  };
-  if (isOffice) {
-    out.office = { name: (u.officeName || '').trim(), sector: sector, sectorLabel: SECTOR_AR[sector] || sector };
-    out.member = {
-      name: m ? m.name : ((u.name || '').trim() || (u.officeName || '').trim() || 'صاحب المكتب'),
-      role: m ? m.role : 'owner',
-      roleLabel: ROLES[m ? m.role : 'owner'] || 'صاحب المكتب',
-      department: m ? (m.department || '') : ''
-    };
-  } else {
-    out.office = null;
-    out.member = { name: (u.name || '').trim(), role: 'individual', roleLabel: 'حساب فردي', department: '' };
-  }
-  return out;
-}
-
 /* أنواع الحساس المعروفة — أي مفتاح بره القايمة بيتجمّع في «other». */
 const KNOWN_TYPES = ['national_id', 'mobile', 'landline', 'iban', 'card', 'email', 'address',
   'commercial_register', 'tax_card', 'person_name', 'company_name', 'case_number',
@@ -87,17 +32,11 @@ export default async function handler(req, res) {
   res.setHeader('access-control-allow-methods', 'POST,OPTIONS');
   res.setHeader('vary', 'origin');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
-  const sessionUid = authed(req);
-  const info = sessionUid ? null : await keyInfo(req);
-  if (info && info.reason === 'renew') return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, scanStillWorks: true });
-  if (sessionUid) {
-    const u0 = await getUser(sessionUid);
-    if (u0) {
-      const st0 = await stateOf(u0);
-      if (blockedState(st0)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st0.state, daysLeft: st0.daysLeft || 0 }, scanStillWorks: true });
-    }
-  }
-  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر — اطلب مفتاح جديد.' });
+  /* فحص الهوية والاشتراك في مكان واحد (lib/extkey.resolve) */
+  const who = await resolve(req);
+  if (!who.ok) return json(res, who.code, who.body);
+  const sessionUid = who.byKey ? null : who.uid;
+  const info = who.byKey ? who.info : null;
 
   /* whoami: المفتاح بيقرا هويته بس — مفيش أي بيانات من السجل */
   if (req.method === 'GET' && String((req.query && req.query.whoami) || '') === '1') {

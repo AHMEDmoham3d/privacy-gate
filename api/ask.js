@@ -1,6 +1,5 @@
-import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { authed, getUser, json } from '../lib/store.js';
-import { keyInfo } from '../lib/extkey.js';
+import { resolve } from '../lib/extkey.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
@@ -13,18 +12,12 @@ import crypto from 'node:crypto';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
-  const sessionUid = authed(req);
-  const info = sessionUid ? null : await keyInfo(req);
-  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر.' });
-  const uid = sessionUid || (info && info.uid);
-  if (!uid) return json(res, 401, { error: 'auth' });
-  const user = await getUser(uid);
-  if (!user) return json(res, 401, { error: 'auth' });
-  /* حساب موقوف: المساحة والسجل بيتقفلوا — الفحص على الجهاز بيفضل شغال */
-  {
-    const st = await stateOf(user);
-    if (blockedState(st)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st.state, daysLeft: st.daysLeft || 0 }, scanStillWorks: true });
-  }
+  /* فحص الهوية والاشتراك في مكان واحد (lib/extkey.resolve) */
+  const who = await resolve(req);
+  if (!who.ok) return json(res, who.code, who.body);
+  const uid = who.uid;
+  const user = who.user;
+  const info = who.byKey ? who.info : null;
   /* العضو اللي داخل بمفتاحه بيتحسب باسمه هو — مش باسم اللي هيقوله في الطلب */
   if (info && info.member && req.body) req.body.actorId = info.member.id;
 

@@ -9,6 +9,8 @@ import { getTeam, actorFrom } from '../lib/team.js';
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 
 export default async function handler(req, res) {
+  /* الاستثناء الوحيد لـ resolve(): الشاشة محتاجة تعرف إن الحساب موقوف عشان تعرض
+     رسالة التجديد — فالمسار ده بيرجع الحالة بدل ما يرفض. */
   const uid = authed(req);
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);

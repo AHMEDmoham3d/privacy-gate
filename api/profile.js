@@ -1,4 +1,3 @@
-import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { authed, getUser, json } from '../lib/store.js';
 import { getEvents } from '../lib/events.js';
 import { getTeam } from '../lib/team.js';
@@ -6,24 +5,16 @@ import { getKb, totals } from '../lib/kb.js';
 import { computeProfile } from '../lib/profile.js';
 import { ROLES } from '../lib/roles.js';
 import { getRollup, topTerms, bump } from '../lib/rollup.js';
-import { keyInfo } from '../lib/extkey.js';
+import { resolve } from '../lib/extkey.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return json(res, 405, { error: 'method' });
-  /* جلسة صاحب المكتب، أو مفتاح عضو — والمفتاح بيشوف بياناته هو بس. */
-  const sessionUid = authed(req);
-  const info = sessionUid ? null : await keyInfo(req);
-  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شاله أو المفتاح اتغيّر.' });
-  const uid = sessionUid || (info && info.uid);
-  if (!uid) return json(res, 401, { error: 'auth' });
-  const user = await getUser(uid);
-  if (!user) return json(res, 401, { error: 'auth' });
-  /* حساب موقوف: المساحة والسجل بيتقفلوا — الفحص على الجهاز بيفضل شغال */
-  {
-    const st = await stateOf(user);
-    if (blockedState(st)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st.state, daysLeft: st.daysLeft || 0 }, scanStillWorks: true });
-  }
-  const asMember = !sessionUid && info && info.member ? info.member : null;
+  /* جلسة صاحب المكتب، أو مفتاح عضو — فحص واحد مشترك (lib/extkey.resolve) */
+  const who = await resolve(req);
+  if (!who.ok) return json(res, who.code, who.body);
+  const uid = who.uid;
+  const user = who.user;
+  const asMember = who.member || null;
   try {
     const all = await getEvents(uid);
     /* العضو: أحداثه هو بس — مش نص سؤال حد تاني ولا أرقام حد تاني. */
