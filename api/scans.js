@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { authed, getUser, getLog, saveLog, json, readJson } from '../lib/store.js';
+import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { ROLES } from '../lib/roles.js';
@@ -83,6 +84,14 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const sessionUid = authed(req);
   const info = sessionUid ? null : await keyInfo(req);
+  if (info && info.reason === 'renew') return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, scanStillWorks: true });
+  if (sessionUid) {
+    const u0 = await getUser(sessionUid);
+    if (u0) {
+      const st0 = await stateOf(u0);
+      if (blockedState(st0)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st0.state, daysLeft: st0.daysLeft || 0 }, scanStillWorks: true });
+    }
+  }
   if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر — اطلب مفتاح جديد.' });
 
   /* whoami: المفتاح بيقرا هويته بس — مفيش أي بيانات من السجل */

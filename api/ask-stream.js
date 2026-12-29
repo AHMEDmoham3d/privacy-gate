@@ -1,6 +1,7 @@
 /* نفس إجابة /api/ask لكن ستريمنج: أول جزء يوصل قبل ما الحساب يخلص كله، وكل خطوة باينة.
    مفيش موديل — الإجابة من جمل المستندات، والستريمنج بيوصّل الجملة الأولى بدري. */
 import crypto from 'node:crypto';
+import { gate } from '../lib/guard.js';
 import { authed, getUser, json } from '../lib/store.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
@@ -15,8 +16,8 @@ export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
-  const uid = authed(req);
-  if (!uid) return json(res, 401, { error: 'auth' });
+  const uid = await gate(req, res);
+  if (!uid) return;
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 

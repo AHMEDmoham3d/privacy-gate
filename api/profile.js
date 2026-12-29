@@ -1,3 +1,4 @@
+import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { authed, getUser, json } from '../lib/store.js';
 import { getEvents } from '../lib/events.js';
 import { getTeam } from '../lib/team.js';
@@ -17,6 +18,11 @@ export default async function handler(req, res) {
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
+  /* حساب موقوف: المساحة والسجل بيتقفلوا — الفحص على الجهاز بيفضل شغال */
+  {
+    const st = await stateOf(user);
+    if (blockedState(st)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st.state, daysLeft: st.daysLeft || 0 }, scanStillWorks: true });
+  }
   const asMember = !sessionUid && info && info.member ? info.member : null;
   try {
     const all = await getEvents(uid);

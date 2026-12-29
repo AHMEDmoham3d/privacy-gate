@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { gate } from '../lib/guard.js';
 import { authed, getUser, json, writeJson } from '../lib/store.js';
 import { getTeam, saveTeam, newMemberId, actorFrom } from '../lib/team.js';
 import { ROLES } from '../lib/roles.js';
@@ -28,8 +29,8 @@ function publicMember(m) {
 }
 
 export default async function handler(req, res) {
-  const uid = authed(req);
-  if (!uid) return json(res, 401, { error: 'auth' });
+  const uid = await gate(req, res);
+  if (!uid) return;
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 

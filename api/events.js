@@ -1,10 +1,11 @@
+import { gate } from '../lib/guard.js';
 import { authed, getUser, json } from '../lib/store.js';
 import { getEvents, addEvents, makeEvent } from '../lib/events.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 
 export default async function handler(req, res) {
-  const uid = authed(req);
-  if (!uid) return json(res, 401, { error: 'auth' });
+  const uid = await gate(req, res);
+  if (!uid) return;
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 
