@@ -1943,17 +1943,35 @@
     var sub = state.subscription || {};
     var old = document.getElementById('renew-layer');
     if (old) old.remove();
+    if (!document.getElementById('renew-style')) {
+      var st = document.createElement('style');
+      st.id = 'renew-style';
+      st.textContent = [
+        '#renew-layer{position:fixed;inset:0;z-index:9999;background:var(--paper,#F1EFE9);overflow:auto;padding:40px 20px;font-family:inherit;display:flex;justify-content:center}',
+        '#renew-layer .renew-card{width:100%;max-width:560px;margin:auto;background:var(--surface,#FBFAF6);border:1px solid var(--line,#DED9CE);border-radius:14px;padding:34px 32px 26px;position:relative}',
+        '#renew-layer .renew-card:before{content:"";position:absolute;inset-block-start:-1px;inset-inline-start:-1px;inset-inline-end:-1px;height:2px;border-radius:14px 14px 0 0;background:var(--accent,#1E3A5F)}',
+        '#renew-layer h1{font-size:24px;line-height:1.45;font-weight:600;color:var(--ink,#171613);margin:0 0 14px;letter-spacing:0}',
+        '#renew-layer p{margin:0 0 14px}',
+        '#renew-layer .renew-lead{font-size:15px;line-height:1.9;color:var(--ink-2,#3B3831)}',
+        '#renew-layer .renew-lead b{color:var(--ink,#171613);font-weight:600}',
+        '#renew-layer .renew-note{font-size:14px;line-height:1.9;color:var(--muted,#6B675E)}',
+        '#renew-layer .renew-note b{color:var(--ink-2,#3B3831);font-weight:600}',
+        '#renew-layer .renew-date{font-size:13px;line-height:1.8;color:var(--faint,#97928A);margin:0;padding-block-start:14px;border-block-start:1px solid var(--line-2,#EAE7DE)}',
+        '#renew-layer .renew-actions{margin-block-start:22px;display:flex;gap:10px}',
+        '@media (max-width:520px){#renew-layer{padding:16px 12px}#renew-layer .renew-card{padding:26px 18px 20px;border-radius:12px}#renew-layer h1{font-size:21px}}'
+      ].join('');
+      document.head.appendChild(st);
+    }
     var box = document.createElement('div');
     box.id = 'renew-layer';
     box.setAttribute('dir', 'rtl');
-    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:48px 20px;font-family:inherit';
     var stateTxt = sub.state === 'cancelled' ? 'الاشتراك موقوف.' : (sub.state === 'expired' ? 'التجربة خلصت.' : 'الحساب موقوف.');
-    box.innerHTML = '<div style="max-width:620px;margin:0 auto">' +
-      '<h1 style="font-size:26px;margin:0 0 10px">المساحة موقوفة</h1>' +
-      '<p style="font-size:15px;line-height:1.9"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
-      '<p style="font-size:14px;line-height:1.9;color:#444">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
-      (sub.trialEnd ? '<p style="font-size:13px;color:#666">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
-      '<div style="margin-top:18px"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>' +
+    box.innerHTML = '<div class="renew-card">' +
+      '<h1>المساحة موقوفة</h1>' +
+      '<p class="renew-lead"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
+      '<p class="renew-note">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
+      (sub.trialEnd ? '<p class="renew-date">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
+      '<div class="renew-actions"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>' +
       '</div>';
     document.body.appendChild(box);
     var out = document.getElementById('renew-out');
