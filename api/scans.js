@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { authed, getUser, getLog, saveLog, json, readJson } from '../lib/store.js';
+import { stateOf, blockedState, RENEW_MESSAGE } from '../lib/billing.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { ROLES } from '../lib/roles.js';
@@ -30,6 +31,11 @@ async function keyInfo(req) {
   if (!idx.uid) return null;
   const u = await getUser(idx.uid);
   if (!u) return null;
+  /* حساب موقوف: المفتاح مش بيفتح whoami ولا الكتابة — الرسالة بتقول التجديد */
+  try {
+    const st = await stateOf(u);
+    if (blockedState(st)) return { revoked: true, reason: 'renew', message: RENEW_MESSAGE, uid: u.id, user: u };
+  } catch (e) {}
   if (idx.memberId) {
     const team = await getTeam(idx.uid);
     const m = (team.members || []).filter(function (x) { return x.id === idx.memberId; })[0];
@@ -83,6 +89,14 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const sessionUid = authed(req);
   const info = sessionUid ? null : await keyInfo(req);
+  if (info && info.reason === 'renew') return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, scanStillWorks: true });
+  if (sessionUid) {
+    const u0 = await getUser(sessionUid);
+    if (u0) {
+      const st0 = await stateOf(u0);
+      if (blockedState(st0)) return json(res, 402, { error: 'renew', message: RENEW_MESSAGE, subscription: { state: st0.state, daysLeft: st0.daysLeft || 0 }, scanStillWorks: true });
+    }
+  }
   if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر — اطلب مفتاح جديد.' });
 
   /* whoami: المفتاح بيقرا هويته بس — مفيش أي بيانات من السجل */

@@ -1,3 +1,4 @@
+import { gate } from '../lib/guard.js';
 import { authed, getUser, json } from '../lib/store.js';
 import { getEvents } from '../lib/events.js';
 import { getTeam } from '../lib/team.js';
@@ -110,8 +111,8 @@ function reportHtml(user, profile, kb, t, events, hash, snapshotAt) {
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return json(res, 405, { error: 'method' });
-  const uid = authed(req);
-  if (!uid) return json(res, 401, { error: 'auth' });
+  const uid = await gate(req, res);
+  if (!uid) return;
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
 

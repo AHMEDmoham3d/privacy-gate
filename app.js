@@ -80,7 +80,7 @@
     addDoc(b) { return API.call('/api/docs', { method: 'POST', body: b }); },
     delDoc(id) { return API.call('/api/docs?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
     ask(b) { return API.call('/api/ask', { method: 'POST', body: b }); },
-    correct(b) { return API.call('/api/correct', { method: 'POST', body: b }); },
+    correct(b) { return API.call('/api/events', { method: 'POST', body: b }); },
     team() { return API.call('/api/team'); },
     addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
     delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
@@ -1933,6 +1933,29 @@
     agentScroll();
   }
 
+  /* شاشة التجديد: بتقول بصراحة إيه اللي موقوف وإيه اللي لسه شغال */
+  function showRenew() {
+    var sub = state.subscription || {};
+    var bootEl = document.getElementById('boot');
+    if (bootEl) bootEl.hidden = true;
+    var host = document.querySelector('main.wrap') || document.body;
+    host.hidden = false;
+    var box = document.createElement('div');
+    box.className = 'panel';
+    box.style.maxWidth = '640px';
+    box.style.margin = '48px auto';
+    var stateTxt = sub.state === 'cancelled' ? 'الاشتراك موقوف.' : (sub.state === 'expired' ? 'التجربة خلصت.' : 'الحساب موقوف.');
+    box.innerHTML = '<h2>المساحة موقوفة</h2>' +
+      '<p><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
+      '<p class="fine">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
+      (sub.trialEnd ? '<p class="fine">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
+      '<div class="actions"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>';
+    host.innerHTML = '';
+    host.appendChild(box);
+    var out = document.getElementById('renew-out');
+    if (out) out.addEventListener('click', function () { localStorage.removeItem(TOKEN_KEY); location.reload(); });
+  }
+
   function initAgent() {
     var form = $('agent-form'), input = $('agent-input');
     if (!form || !input) return;
@@ -1976,6 +1999,8 @@
       state.user = r.user;
       state.plan = r.plan || null;
       state.model = r.model || null;
+      state.subscription = r.subscription || null;
+      if (state.subscription && state.subscription.blocked) { showRenew(); return; }
       showApp();
     } catch (e) {
       localStorage.removeItem(TOKEN_KEY);

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقريري — بوابة الخصوصية</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .mem{max-width:820px;margin:0 auto;padding:26px}
+  .mem h1{font-size:26px;margin:0 0 6px}
+  .mem .lead{color:#555;font-size:14px;margin:0 0 18px}
+  .mem .grid{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0 22px}
+  .mem .grid b{display:block;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+  .mem .grid span{font-size:12.5px;color:#555}
+  .mem .q{border-bottom:1px solid #eee;padding:9px 0;font-size:14px}
+  .mem .q small{color:#666;display:block;font-size:12px;margin-top:3px}
+  .mem input{width:100%;max-width:460px;padding:10px;border:1px solid #ccc;border-radius:6px;font:inherit;direction:ltr}
+</style>
+</head>
+<body>
+<div class="mem">
+  <h1>تقريري</h1>
+  <p class="lead">دي أسئلتك انت، وتصحيحاتك، والمستندات اللي رفعتها — مش أسئلة حد تاني، ومش إعدادات المكتب.</p>
+
+  <div id="gate">
+    <p class="fine" style="color:#555;font-size:13.5px">الصق مفتاحك من الإضافة (بيبدأ بـ<code dir="ltr">pgx_</code>). بيتخزن على جهازك انت بس، ومش بيتبعت لحد. لو المكتب عملك مفتاح جديد، المفتاح القديم بيبطّل.</p>
+    <input id="key" type="text" placeholder="pgx_..." autocomplete="off" spellcheck="false">
+    <div class="actions" style="margin-top:10px">
+      <button class="btn primary sm" id="open" type="button">افتح تقريري</button>
+      <button class="btn ghost sm" id="forget" type="button">امسح المفتاح من الجهاز</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <div id="out" hidden>
+    <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><b id="who"></b> <span class="fine" id="role" style="color:#555;font-size:13px"></span></div>
+      <button class="btn ghost sm" id="signout" type="button">خروج</button>
+    </div>
+    <div class="grid" id="stats"></div>
+    <h2 style="font-size:17px;border-bottom:2px solid #111;padding-bottom:6px">أسئلتي</h2>
+    <div id="qs"></div>
+    <h2 style="font-size:17px;border-bottom:2px solid #111;padding-bottom:6px;margin-top:24px">اللي لسه محتاج إجابة</h2>
+    <div id="open2"></div>
+    <p class="fine" id="stamp" style="color:#666;font-size:12.5px;margin-top:22px"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'pg.memberKey';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function fmt(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  async function load(key) {
+    $('msg').textContent = 'بنجيب تقريرك…';
+    var r = await fetch('/api/profile', { headers: { 'x-ext-key': key }, cache: 'no-store' });
+    var j = await r.json();
+    if (!r.ok) {
+      $('msg').textContent = j.message || 'المفتاح مش شغال. اسأل المكتب عن مفتاح جديد.';
+      localStorage.removeItem(KEY);
+      return;
+    }
+    localStorage.setItem(KEY, key);
+    $('gate').hidden = true;
+    $('out').hidden = false;
+    var m = j.member || {};
+    $('who').textContent = m.name || 'موظف';
+    $('role').textContent = (m.role ? ' · ' + m.role : '') + (m.department ? ' · ' + m.department : '') + ' · ' + (j.profile.office.name || '');
+    var p = j.profile, o = p.office, me = (p.people && p.people[0]) || {};
+    $('stats').innerHTML = [
+      ['أسئلة', me.questions || 0], ['إجابات', me.answers || 0], ['تصحيحات', me.corrections || 0],
+      ['مستندات رفعتها', me.uploads || 0], ['فحوصات', me.scans || 0], ['آخر نشاط', fmt(me.lastAt || o.lastAt)]
+    ].map(function (x) { return '<div><b>' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>'; }).join('');
+
+    var asked = (p.learning && p.learning.mostCorrected) ? p.learning.mostCorrected : [];
+    var mine = (p.learning && p.learning.mostAsked) ? p.learning.mostAsked : [];
+    var qsHtml = '';
+    if (asked.length) {
+      qsHtml = asked.map(function (q) {
+        return '<div class="q">' + esc(q.question) + '<small>' + q.n + ' تصحيح · ' + q.times + ' مرة' + (q.lastFix ? ' · آخر تصحيح: ' + esc(q.lastFix) : '') + '</small></div>';
+      }).join('');
+    }
+    var topics = mine.length ? mine.map(function (t) { return esc(t.term) + ' (' + t.n + ')'; }).join(' · ') : '';
+    $('qs').innerHTML = (qsHtml || '<p class="fine" style="color:#666">مفيش تصحيحات على أسئلتك لحد دلوقتي — يعني مفيش سؤال اترد عليه غلط واتصلح. أسئلتك المسجلة والمواضيع اللي بتسأل فيها تحت.</p>') +
+      (topics ? '<p class="fine" style="color:#666;margin-top:10px">أكتر الكلمات في أسئلتك: ' + topics + '</p>' : '');
+
+    var openQ = (p.learning && p.learning.stillWrong) ? p.learning.stillWrong : [];
+    $('open2').innerHTML = openQ.length
+      ? openQ.map(function (q) { return '<div class="q">' + esc(q.question) + '<small>' + esc(q.why) + '</small></div>'; }).join('')
+      : '<p class="fine" style="color:#666">مفيش أسئلة معلقة.</p>';
+    $('stamp').textContent = 'الأرقام دي محسوبة من أحداثك انت بس · ' + fmt(new Date().toISOString());
+    $('msg').textContent = '';
+  }
+
+  $('open').addEventListener('click', function () {
+    var v = $('key').value.trim();
+    if (!/^pgx_[0-9a-f]{32}$/.test(v)) { $('msg').textContent = 'المفتاح شكله مش صح — لازم يبدأ بـ pgx_ وبعده ٣٢ حرف.'; return; }
+    load(v);
+  });
+  $('forget').addEventListener('click', function () {
+    localStorage.removeItem(KEY);
+    $('key').value = '';
+    $('msg').textContent = 'اتمسح من الجهاز.';
+  });
+  $('signout').addEventListener('click', function () {
+    localStorage.removeItem(KEY);
+    $('out').hidden = true;
+    $('gate').hidden = false;
+    $('key').value = '';
+  });
+  var saved = localStorage.getItem(KEY);
+  if (saved) load(saved);
+})();
+</script>
+</body>
+</html>

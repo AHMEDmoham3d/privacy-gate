@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة الأدمن — أرقام وحالة بس</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .adm{max-width:1100px;margin:0 auto;padding:24px}
+  .adm table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .adm th,.adm td{border-bottom:1px solid #e6e6e6;padding:7px 6px;text-align:right;vertical-align:top}
+  .adm th{background:#f6f6f6;font-weight:600;position:sticky;top:0}
+  .adm .num{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;border:1px solid #111;padding:1px 7px;border-radius:999px;font-size:12px}
+  .badge.on{background:#111;color:#fff}
+  .badge.off{color:#666;border-color:#bbb}
+  .adm .row{display:flex;gap:8px;align-items:center;margin:12px 0}
+  .adm input{flex:1;max-width:420px;padding:9px 10px;border:1px solid #ccc;border-radius:6px;font:inherit}
+</style>
+</head>
+<body>
+<div class="adm">
+  <h1 style="margin:0 0 4px">لوحة الأدمن</h1>
+  <p class="fine" style="color:#555;font-size:13px;margin:0 0 14px">
+    أرقام وحالة بس: مفيش نص أي مستند، ولا نص أي سؤال، ولا أسماء أعضاء، ولا إيميلات. العلامة الوحيدة اللي بتفرق هي <b>حالة موافقة الموديل</b>، لأنها اللي بتحدد اللي بيخرج من مصر.
+  </p>
+
+  <div id="gate">
+    <div class="row">
+      <input id="tok" type="password" placeholder="توكن الأدمن" autocomplete="off" dir="ltr">
+      <button class="btn primary sm" id="go" type="button">افتح</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <div id="out" hidden>
+    <div class="row">
+      <button class="btn ghost sm" id="reload" type="button">حدّث</button>
+      <button class="btn ghost sm" id="signout" type="button">اقفل</button>
+      <span class="fine" id="stamp" style="color:#555;font-size:13px"></span>
+    </div>
+    <div id="sum" class="stats" style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 16px"></div>
+    <div style="overflow:auto;max-height:70vh;border:1px solid #e6e6e6">
+      <table id="tbl"></table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'pg.admin.token';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function fmt(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  var SECTOR = { clinic: 'عيادة', lab: 'معمل', law: 'محاماة', accounting: 'محاسبة', general: 'عام' };
+
+  async function load(token) {
+    $('msg').textContent = 'بنجيب الأرقام…';
+    var r = await fetch('/api/admin', { headers: { 'x-admin-token': token }, cache: 'no-store' });
+    var j = await r.json();
+    if (!r.ok) { $('msg').textContent = j.message || 'مش قادر أفتح.'; return false; }
+    sessionStorage.setItem(KEY, token);
+    $('gate').hidden = true;
+    $('out').hidden = false;
+    $('stamp').textContent = 'اتولد ' + fmt(j.generatedAt) + ' · ' + j.totals.accounts + ' حساب';
+    var t = j.totals;
+    $('sum').innerHTML = [
+      ['حسابات', t.accounts], ['مكاتب', t.offices], ['أعضاء', t.members],
+      ['مستندات', t.docs], ['أسئلة', t.questions], ['فحوصات', t.scans],
+      ['موافقة موديل مفتوحة', t.consentOn],
+      ['مدفوع (مسجل يدوي)', (t.paidTotalEGP || 0) + ' ج'],
+      ['تكلفة الموديل', (t.modelCostEGP || 0) + ' ج'],
+      ['موقوف', t.cancelled || 0]
+    ].map(function (x) {
+      return '<div><div style="font-size:26px;font-weight:700;font-variant-numeric:tabular-nums">' + x[1] + '</div><div style="font-size:12px;color:#555">' + x[0] + '</div></div>';
+    }).join('');
+    var SUB = { trial: 'تجربة', paid: 'مدفوع', cancelled: 'موقوف', expired: 'التجربة خلصت' };
+    var head = ['المكتب', 'الاشتراك', 'الباقي', 'مدفوع (مسجل يدوي)', 'تكلفة الموديل', 'موافقة الموديل', 'أعضاء', 'مستندات', 'أسئلة', 'فحوصات', 'آخر نشاط', 'حركة'];
+    var rows = j.accounts.map(function (a) {
+      var sub = a.subscription || {};
+      var subTxt = SUB[sub.state] || sub.state || '—';
+      var left = (sub.state === 'trial' || sub.state === 'paid') ? (sub.daysLeft + ' يوم') : '—';
+      return '<tr>' +
+        '<td>' + esc(a.name || '—') + '<div style="font-size:11.5px;color:#777">' + esc(SECTOR[a.sector] || a.sector) + ' · ' + (a.accountType === 'office' ? 'مكتب' : 'فرد') + '</div></td>' +
+        '<td>' + (sub.state === 'cancelled' ? '<span class="badge off">موقوف</span>' : esc(subTxt)) + '</td>' +
+        '<td class="num">' + esc(left) + '</td>' +
+        '<td class="num">' + (a.paidTotal || 0) + ' <span style="font-size:11px;color:#777">مسجل يدوي · ' + (a.paymentsCount || 0) + ' دفعة</span></td>' +
+        '<td class="num">' + ((a.modelCost && a.modelCost.totalEGP) || 0) + ' <span style="font-size:11px;color:#777">' + ((a.modelCost && a.modelCost.calls) || 0) + ' نداء</span></td>' +
+        '<td>' + (a.consent
+          ? '<span class="badge on">مفتوحة' + (a.optIn ? ' + مشغّل' : '') + '</span>'
+          : '<span class="badge off">مقفولة</span>') + '</td>' +
+        '<td class="num">' + a.members + '</td>' +
+        '<td class="num">' + a.docs + '</td>' +
+        '<td class="num">' + a.questions + '</td>' +
+        '<td class="num">' + a.scans + '</td>' +
+        '<td class="num">' + fmt(a.lastAt) + '</td>' +
+        '<td style="white-space:nowrap">' +
+          (sub.state === 'cancelled'
+            ? '<button class="btn ghost sm" data-act="reactivate" data-id="' + esc(a.id) + '">رجّع</button>'
+            : '<button class="btn ghost sm" data-act="cancel" data-id="' + esc(a.id) + '">أوقف</button>') +
+          ' <button class="btn ghost sm" data-act="pay" data-id="' + esc(a.id) + '">سجّل دفعة</button>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+    $('tbl').innerHTML = '<thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>';
+    $('tbl').innerHTML = '<thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody>';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) {
+      b.addEventListener('click', async function () {
+        var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+        var body = { action: act, id: id };
+        if (act === 'pay') {
+          var amount = prompt('المبلغ (جنيه) — ده رقم انت بتكتبه، مش محسوب من النظام:');
+          if (!amount) return;
+          body.amount = Number(amount);
+          body.note = prompt('ملاحظة (اختياري):') || '';
+          var at = prompt('التاريخ YYYY-MM-DD (سيبه فاضي = النهارده):');
+          if (at) body.at = at;
+        }
+        if (act === 'cancel' && !confirm('إيقاف الحساب؟ المساحة والسجل والمفاتيح هتقف.')) return;
+        b.disabled = true;
+        var r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'x-admin-token': sessionStorage.getItem(KEY) || '' }, body: JSON.stringify(body) });
+        var j = await r.json();
+        if (!r.ok) { alert(j.message || 'فشلت الحركة'); b.disabled = false; return; }
+        load(sessionStorage.getItem(KEY) || '');
+      });
+    });
+    $('msg').textContent = '';
+    return true;
+  }
+
+  $('go').addEventListener('click', function () {
+    var v = $('tok').value.trim();
+    if (!v) { $('msg').textContent = 'اكتب التوكن.'; return; }
+    load(v);
+  });
+  $('reload').addEventListener('click', function () {
+    var v = sessionStorage.getItem(KEY) || '';
+    if (v) load(v);
+  });
+  $('signout').addEventListener('click', function () {
+    sessionStorage.removeItem(KEY);
+    $('out').hidden = true;
+    $('gate').hidden = false;
+    $('tok').value = '';
+  });
+  var saved = sessionStorage.getItem(KEY);
+  if (saved) load(saved);
+})();
+</script>
+</body>
+</html>
