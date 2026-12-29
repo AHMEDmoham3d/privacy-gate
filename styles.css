@@ -215,17 +215,20 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 #logout{border-radius:var(--pill)}
 
 /* ---------- الهيكل والتنقل ---------- */
-.shell{display:grid; grid-template-columns:var(--rail) minmax(0,1fr); align-items:start}
+.shell{display:block}
 .tabs{
-  display:flex; flex-direction:column; gap:2px;
-  padding:20px 14px; border-inline-start:1px solid var(--line);
-  position:sticky; top:var(--hdr); height:calc(100vh - var(--hdr)); overflow:auto;
-  order:-1
+  display:flex; flex-direction:row; align-items:center; gap:5px; flex-wrap:nowrap;
+  padding:9px var(--pad); border-bottom:1px solid var(--line); border-inline-start:0;
+  position:sticky; top:var(--hdr); z-index:35; height:auto; overflow-x:auto;
+  background:color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter:saturate(120%) blur(6px);
+  scrollbar-width:none
 }
+.tabs::-webkit-scrollbar{display:none}
 .tab{
-  display:flex; align-items:center; gap:10px;
+  display:flex; align-items:center; gap:8px;
   border:1px solid transparent; background:transparent; color:var(--muted);
-  border-radius:var(--pill); padding:8px 14px; font-size:13.5px; text-align:start;
+  border-radius:var(--pill); padding:6px 14px; font-size:13px; text-align:start; white-space:nowrap;
   transition:background .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease)
 }
 .tab::before{
@@ -235,12 +238,13 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 .tab:hover{background:var(--surface); color:var(--ink-2)}
 .tab.on{background:var(--surface); border-color:var(--line); color:var(--ink)}
 .tab.on::before{color:var(--muted)}
-.rail-foot{margin-top:auto; padding:14px 6px 0; display:flex; flex-direction:column; gap:3px; border-top:1px solid var(--line-2)}
-.rail-name{color:var(--ink-2); font-size:12px}
+.rail-foot{margin-inline-start:auto; padding:0; display:flex; flex-direction:row; align-items:center; gap:10px; border:0}
+.rail-name{color:var(--ink-2); font-size:11.5px; white-space:nowrap}
+.rail-foot .fine{font-size:11px; white-space:nowrap}
 #rail-plan{font-size:11px}
 
 /* ---------- المساحة العاملة ---------- */
-.wrap{min-width:0; padding:26px var(--pad) 64px}
+.wrap{min-width:0; padding:24px var(--pad) 34px}
 .wrap > section{display:flex; flex-direction:column; gap:14px}
 .panel{
   background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
@@ -425,8 +429,14 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 .tcount{font-family:var(--serif); font-size:17px; color:var(--ink-2); text-align:end; font-variant-numeric:tabular-nums}
 .tnote{grid-column:1 / -1; font-size:11px; color:var(--faint)}
 .people{display:flex; flex-direction:column; gap:0}
-.prow{display:grid; grid-template-columns:minmax(0,1fr) 120px; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line-2)}
-.prow .n{font-size:13px; color:var(--ink)}
+.prow{display:grid; grid-template-columns:minmax(0,1fr) auto 132px; gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--line-2)}
+.prow > span:first-child{font-size:13px; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.prow .n{font-family:var(--serif); font-size:15px; line-height:1.4; color:var(--ink-2); font-variant-numeric:tabular-nums; text-align:end; min-width:2ch}
+/* مرسلين أقل من تلاتة: سطور أفقية، رقم سيريف، شعر بس — مفيش عمود بار */
+.people:has(> .prow:only-child) .pb,.people:has(> .prow:nth-child(2):last-child) .pb{display:none}
+.people:has(> .prow:only-child) .prow,.people:has(> .prow:nth-child(2):last-child) .prow{grid-template-columns:minmax(0,1fr) auto; padding:11px 0}
+.people:has(> .prow:only-child) .prow .n,.people:has(> .prow:nth-child(2):last-child) .prow .n{font-size:19px; color:var(--ink)}
+@media (max-width:560px){ .prow{grid-template-columns:minmax(0,1fr) auto 76px; gap:8px} .prow .n{font-size:14px} }
 .pb{height:3px; border-radius:2px; background:var(--line-2); overflow:hidden}
 .pb > span{display:block; height:100%; background:var(--ink-2)}
 .days-chart{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; align-items:end; height:64px; margin-top:10px}
@@ -589,13 +599,30 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 .ch-days{width:100%; height:16px; display:block; overflow:visible}
 .bar-a{fill:var(--ink-2)}
 .bar-b{fill:var(--faint)}
-.ch-axis{stroke:var(--line); stroke-width:1; shape-rendering:crispEdges}
+.ch-axis{stroke:var(--faint); stroke-width:1; shape-rendering:crispEdges; opacity:.7}
+.ch-grid{stroke:var(--line); stroke-width:1; shape-rendering:crispEdges}
+.ch-top{font-family:var(--serif); font-size:10px; fill:var(--faint); direction:ltr}
+.bar-soft{fill:var(--paper-2); stroke:var(--ink-2); stroke-width:1}
+.ch-day.dim{fill:var(--line)}
+.id-card .n{font-size:34px}
+.id-card:not(.hit) .n{color:var(--faint)}
+.id-card .t{display:block; font-size:11px; line-height:1.5; margin-top:2px}
+.days-chart:has(> .dcol:only-child),.days-chart:has(> .dcol:nth-child(2):last-child){display:flex; flex-direction:column; height:auto; gap:0; align-items:stretch}
+.days-chart:has(> .dcol:only-child) .dcol,.days-chart:has(> .dcol:nth-child(2):last-child) .dcol{
+  display:flex; flex-direction:row; align-items:baseline; gap:10px; height:auto; width:100%;
+  padding:8px 0; border-bottom:1px solid var(--line-2)
+}
+.days-chart:has(> .dcol:only-child) .dcol b,.days-chart:has(> .dcol:nth-child(2):last-child) .dcol b{
+  order:3; margin-inline-start:auto; font-size:19px; color:var(--ink-2)
+}
+.days-chart:has(> .dcol:only-child) .dcol span,.days-chart:has(> .dcol:nth-child(2):last-child) .dcol span{order:1; font-size:12.5px; color:var(--ink)}
+.days-chart:has(> .dcol:only-child) .dcol .bar,.days-chart:has(> .dcol:nth-child(2):last-child) .dcol .bar{display:none}
 .ch-day{font-family:var(--serif); font-size:10px; fill:var(--faint); direction:ltr}
 .ch-val{font-family:var(--serif); font-size:11px; fill:var(--muted); direction:ltr}
 .ch-empty{font-size:12px; color:var(--muted); line-height:1.8; padding:10px 0 6px}
 .ch-donut{width:118px; height:118px; display:block}
 .donut-track{fill:none; stroke:var(--line-2)}
-.donut-arc{fill:none; stroke:var(--ink); stroke-linecap:butt}
+.donut-arc{fill:none; stroke:var(--ink-2); stroke-linecap:butt}
 .donut-num{font-family:var(--serif); font-size:38px; fill:var(--ink); direction:ltr; transform:translateX(-9px)}
 .donut-pct{font-family:var(--serif); font-size:16px; fill:var(--muted); direction:ltr; transform:translateX(20px)}
 .ch-cap{font-size:10.5px; color:var(--muted); text-align:center; line-height:1.6; padding:0 6px}

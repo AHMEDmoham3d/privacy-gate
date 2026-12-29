@@ -83,7 +83,7 @@
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    return '\u2068' + d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '\u2069';
   }
   var SECTOR = { clinic: 'عيادة', lab: 'معمل', law: 'محاماة', accounting: 'محاسبة', general: 'عام' };
 

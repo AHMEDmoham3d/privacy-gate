@@ -20,7 +20,7 @@
     if (!iso) return 'تاريخ غير معروف';
     var d = new Date(iso);
     if (isNaN(d)) return iso;
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    return '\u2068' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '\u2069';
   }
   function fmtWhen(iso) {
     if (!iso) return '';
@@ -28,7 +28,7 @@
     var hh = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
     var ap = hh >= 12 ? 'م' : 'ص';
     hh = hh % 12 || 12;
-    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + hh + ':' + mm + ' ' + ap;
+    return '\u2068' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + hh + ':' + mm + ' ' + ap + '\u2069';
   }
 
 
@@ -1956,7 +1956,13 @@
         '#renew-layer .renew-note{font-size:13.5px;line-height:1.9;color:var(--muted,#6B6357)}',
         '#renew-layer .renew-note b{color:var(--ink-2,#3A342C);font-weight:600}',
         '#renew-layer .renew-date{font-size:12.5px;line-height:1.8;color:var(--faint,#9A9182);margin:0;padding-block-start:12px;border-block-start:1px solid var(--line-2,#EFE7D7)}',
-        '#renew-layer .renew-actions{margin-block-start:18px;display:flex;gap:10px;justify-content:center}',
+        '#renew-layer .renew-split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:16px 0 4px;border:1px solid var(--line,#E4DCCB);border-radius:10px;overflow:hidden}',
+        '#renew-layer .renew-split > div{padding:11px 14px;border-inline-start:1px solid var(--line-2,#EFE7D7)}',
+        '#renew-layer .renew-split > div:first-child{border-inline-start:0}',
+        '#renew-layer .renew-k{display:block;font-size:10.5px;color:var(--faint,#9A9182);margin-bottom:2px}',
+        '#renew-layer .renew-split b{font-size:12.5px;color:var(--ink,#1B1917);font-weight:500;line-height:1.6}',
+        '#renew-layer .renew-paid{font-size:12.5px;color:var(--muted,#6B6357);margin:10px 0 0}',
+        '#renew-layer .renew-actions{margin-block-start:16px;display:flex;gap:10px;justify-content:center}',
         '@media (max-width:520px){#renew-layer{padding:16px 12px}#renew-layer .renew-card{padding:34px 20px 20px;border-radius:96px 96px 12px 12px}#renew-layer h1{font-size:26px}}'
       ].join('');
       document.head.appendChild(st);
@@ -1969,7 +1975,12 @@
       '<h1>المساحة موقوفة</h1>' +
       '<p class="renew-lead"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
       '<p class="renew-note">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
+      '<div class="renew-split">' +
+        '<div><span class="renew-k">بيفضل شغال</span><b>الفحص على جهازك</b></div>' +
+        '<div><span class="renew-k">بيقف</span><b>مساحة المكتب · السجل · التصدير</b></div>' +
+      '</div>' +
       (sub.trialEnd ? '<p class="renew-date">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
+      (sub.paidTotal ? '<p class="renew-paid">مدفوع مسجل: ' + esc(sub.paidTotal) + ' ج' + (sub.paidUntil ? ' · آخره ' + esc(fmtDate(sub.paidUntil)) : '') + '</p>' : '') +
       '<div class="renew-actions"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>' +
       '</div>';
     document.body.appendChild(box);

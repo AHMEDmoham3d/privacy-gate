@@ -11,6 +11,18 @@
     return n;
   }
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+  /* الرسم بيتعاد على العرض الحقيقي للصندوق — مفيش تمديد للـviewBox،
+     فالبارات والليبلز والشعر بيقعدوا على نفس المحور بالظبط. */
+  function autoSize(host, inset, render) {
+    host.__pgRender = render;
+    host.__pgInset = inset;
+    if (host.__pgRO || !window.ResizeObserver) return;
+    host.__pgRO = new ResizeObserver(function () {
+      var w = Math.round(host.clientWidth - (host.__pgInset || 0));
+      if (w > 200 && Math.abs(w - (host.__pgUsed || 0)) > 2) host.__pgRender(w);
+    });
+    host.__pgRO.observe(host);
+  }
   function lab(text, cls) {
     var d = document.createElement('div');
     if (cls) d.className = cls;
@@ -30,7 +42,8 @@
   /* ---------- شريط النشاط: آخر ١٤ يوم ---------- */
   function activity(host, days) {
     clear(host);
-    var W = Math.max(260, Math.round((host.clientWidth || 560) - 32)), H = 104, padB = 0, padT = 12;
+    var H = 104, padB = 0, padT = 12;
+    var W = Math.max(260, Math.round((host.clientWidth || 560) - 32));
     var max = 1;
     days.forEach(function (d) { max = Math.max(max, d.scans, d.questions); });
     var any = days.some(function (d) { return d.scans || d.questions; });
@@ -49,31 +62,43 @@
       return;
     }
 
-    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, class: 'ch-svg', role: 'img' });
-    svg.setAttribute('aria-label', 'عدد الفحوصات والأسئلة في كل يوم من آخر ١٤ يوم');
-    var plotH = H - padB - padT;
-    var slot = W / days.length;
-    var bw = Math.max(3, Math.min(7, slot * 0.26));
+    var used = 0;
+    function render(W) {
+      used = W; host.__pgUsed = W;
+      clear(host);
+      host.appendChild(head);
+      var plotH = H - padT;
+      var slot = W / days.length;
+      var bw = Math.max(3, Math.min(7, slot * 0.26));
+      var svgH = H + 18;
+      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + svgH, width: W, height: svgH, class: 'ch-svg', role: 'img' });
+      svg.setAttribute('aria-label', 'عدد الفحوصات والأسئلة في كل يوم من آخر ١٤ يوم');
+      days.forEach(function (d, i) {
+        var cx = slot * i + slot / 2;
+        var hs = d.scans ? Math.max(2, (d.scans / max) * plotH) : 0;
+        var hq = d.questions ? Math.max(2, (d.questions / max) * plotH) : 0;
+        if (hs) svg.appendChild(svgEl('rect', { x: cx - bw - 1, y: padT + plotH - hs, width: bw, height: hs, rx: 1, class: 'bar-a' }));
+        if (hq) svg.appendChild(svgEl('rect', { x: cx + 1, y: padT + plotH - hq, width: bw, height: hq, rx: 1, class: 'bar-b' }));
+      });
+      svg.appendChild(svgEl('line', { x1: 0, y1: padT + .5, x2: W, y2: padT + .5, class: 'ch-grid' }));
+      var topVal = svgEl('text', { x: 2, y: padT - 4, 'text-anchor': 'start', class: 'ch-top' });
+      topVal.textContent = max;
+      svg.appendChild(topVal);
+      svg.appendChild(svgEl('line', { x1: 0, y1: padT + plotH + .5, x2: W, y2: padT + plotH + .5, class: 'ch-axis' }));
 
-    days.forEach(function (d, i) {
-      var cx = slot * i + slot / 2;
-      var hs = d.scans ? Math.max(2, (d.scans / max) * plotH) : 0;
-      var hq = d.questions ? Math.max(2, (d.questions / max) * plotH) : 0;
-      if (hs) svg.appendChild(svgEl('rect', { x: cx - bw - 1, y: padT + plotH - hs, width: bw, height: hs, rx: 1, class: 'bar-a' }));
-      if (hq) svg.appendChild(svgEl('rect', { x: cx + 1, y: padT + plotH - hq, width: bw, height: hq, rx: 1, class: 'bar-b' }));
-    });
-    svg.appendChild(svgEl('line', { x1: 0, y1: padT + plotH + .5, x2: W, y2: padT + plotH + .5, class: 'ch-axis' }));
-
-    var labels = svgEl('svg', { viewBox: '0 0 ' + W + ' 16', width: '100%', height: 16, class: 'ch-days' });
-    var step = days.length > 10 ? 2 : 1;
-    days.forEach(function (d, i) {
-      if (i % step && i !== days.length - 1) return;
-      var t = svgEl('text', { x: slot * i + slot / 2, y: 11, 'text-anchor': 'middle', class: 'ch-day' });
-      t.textContent = String(new Date(d.date).getDate());
-      labels.appendChild(t);
-    });
-    host.appendChild(svg);
-    host.appendChild(labels);
+      var step = W < 420 ? 3 : (W < 620 ? 2 : 1);
+      var last = days.length - 1;
+      var showLast = step === 1 || (last % step) >= 2;
+      days.forEach(function (d, i) {
+        if ((i % step) && !(showLast && i === last)) return;
+        var t = svgEl('text', { x: slot * i + slot / 2, y: H + 13, 'text-anchor': 'middle', class: 'ch-day' });
+        t.textContent = String(new Date(d.date).getDate());
+        svg.appendChild(t);
+      });
+      host.appendChild(svg);
+    }
+    render(Math.max(260, Math.round((host.clientWidth || 560) - 32)));
+    autoSize(host, 32, render);
   }
 
   /* ---------- قوس واحد: نسبة الفحوصات اللي فيها حاجة حساسة ---------- */
@@ -88,9 +113,9 @@
     var S = 132, r = 52, c = 2 * Math.PI * r;
     var svg = svgEl('svg', { viewBox: '0 0 ' + S + ' ' + S, class: 'ch-donut', role: 'img' });
     svg.setAttribute('aria-label', pct + '% من فحوصات آخر ٣٠ يوم ظهر فيها حاجة حساسة');
-    svg.appendChild(svgEl('circle', { cx: S / 2, cy: S / 2, r: r, class: 'donut-track', 'stroke-width': 9 }));
+    svg.appendChild(svgEl('circle', { cx: S / 2, cy: S / 2, r: r, class: 'donut-track', 'stroke-width': 8 }));
     svg.appendChild(svgEl('circle', {
-      cx: S / 2, cy: S / 2, r: r, class: 'donut-arc', 'stroke-width': 9,
+      cx: S / 2, cy: S / 2, r: r, class: 'donut-arc', 'stroke-width': 8,
       'stroke-dasharray': (c * pct / 100).toFixed(2) + ' ' + c.toFixed(2),
       transform: 'rotate(-90 ' + (S / 2) + ' ' + (S / 2) + ')'
     }));
@@ -135,30 +160,39 @@
     if (!total) {
       host.appendChild(lab('مفيش دفعات مسجلة في آخر ٦ شهور — الرسم بيتفضى لحد أول دفعة.', 'ch-empty'));
     } else {
-      var W = Math.max(260, Math.round((host.clientWidth || 560) - 2)), H = 108, padB = 0, padT = 18;
+      var H = 108, padT = 18;
       var max = Math.max.apply(null, months.map(function (m) { return m.amount; })) || 1;
-      var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', height: H, class: 'ch-svg', role: 'img' });
-      svg.setAttribute('aria-label', 'المبلغ المحصّل في كل شهر من آخر ٦ شهور');
-      var plotH = H - padB - padT, slot = W / months.length, bw = Math.max(8, Math.min(20, slot * 0.26));
-      months.forEach(function (m, i) {
-        var cx = slot * i + slot / 2;
-        if (m.amount) {
+      function render(W) {
+        host.__pgUsed = W;
+        clear(host);
+        host.appendChild(head);
+        var plotH = H - padT, slot = W / months.length, bw = Math.max(8, Math.min(20, slot * 0.26));
+        var svgH = H + 18;
+        var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + svgH, width: W, height: svgH, class: 'ch-svg', role: 'img' });
+        svg.setAttribute('aria-label', 'المبلغ المحصّل في كل شهر من آخر ٦ شهور');
+        months.forEach(function (m, i) {
+          var cx = slot * i + slot / 2;
+          if (!m.amount) return;
           var h = Math.max(2, (m.amount / max) * plotH);
-          svg.appendChild(svgEl('rect', { x: cx - bw / 2, y: padT + plotH - h, width: bw, height: h, rx: 2, class: 'bar-a' }));
+          svg.appendChild(svgEl('rect', { x: cx - bw / 2, y: padT + plotH - h, width: bw, height: h, rx: 2, class: 'bar-soft' }));
           var v = svgEl('text', { x: cx, y: padT + plotH - h - 5, 'text-anchor': 'middle', class: 'ch-val' });
           v.textContent = m.amount;
           svg.appendChild(v);
-        }
-      });
-      svg.appendChild(svgEl('line', { x1: 0, y1: padT + plotH + .5, x2: W, y2: padT + plotH + .5, class: 'ch-axis' }));
-      host.appendChild(svg);
-      var labels = svgEl('svg', { viewBox: '0 0 ' + W + ' 16', width: '100%', height: 16, class: 'ch-days' });
-      months.forEach(function (m, i) {
-        var t = svgEl('text', { x: slot * i + slot / 2, y: 11, 'text-anchor': 'middle', class: 'ch-day' });
-        t.textContent = m.label;
-        labels.appendChild(t);
-      });
-      host.appendChild(labels);
+        });
+        svg.appendChild(svgEl('line', { x1: 0, y1: padT + .5, x2: W, y2: padT + .5, class: 'ch-grid' }));
+        var topVal = svgEl('text', { x: 2, y: padT - 4, 'text-anchor': 'start', class: 'ch-top' });
+        topVal.textContent = max;
+        svg.appendChild(topVal);
+        svg.appendChild(svgEl('line', { x1: 0, y1: padT + plotH + .5, x2: W, y2: padT + plotH + .5, class: 'ch-axis' }));
+        months.forEach(function (m, i) {
+          var t = svgEl('text', { x: slot * i + slot / 2, y: H + 13, 'text-anchor': 'middle', class: 'ch-day' + (m.amount ? '' : ' dim') });
+          t.textContent = m.label;
+          svg.appendChild(t);
+        });
+        host.appendChild(svg);
+      }
+      render(Math.max(260, Math.round((host.clientWidth || 560) - 2)));
+      autoSize(host, 2, render);
     }
 
     var costTotal = (data.accounts || []).reduce(function (n, a) { return n + ((a.modelCost && a.modelCost.totalEGP) || 0); }, 0);
