@@ -601,7 +601,7 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 .bar-b{fill:var(--faint)}
 .ch-axis{stroke:var(--faint); stroke-width:1; shape-rendering:crispEdges; opacity:.7}
 .ch-grid{stroke:var(--line); stroke-width:1; shape-rendering:crispEdges}
-.ch-top{font-family:var(--serif); font-size:10px; fill:var(--faint); direction:ltr}
+.ch-top{font-family:var(--serif); font-size:11.5px; fill:var(--muted); direction:ltr}
 .bar-soft{fill:var(--paper-2); stroke:var(--ink-2); stroke-width:1}
 .ch-day.dim{fill:var(--muted)}
 .id-card .n{font-size:34px}
