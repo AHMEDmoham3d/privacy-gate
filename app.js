@@ -1494,6 +1494,19 @@
     if ($('acc-exp-json')) $('acc-exp-json').addEventListener('click', function () { go('json', $('acc-exp-json')); });
     if ($('acc-exp-brain')) $('acc-exp-brain').addEventListener('click', function () { go('brain', $('acc-exp-brain')); });
     if ($('acc-exp-csv')) $('acc-exp-csv').addEventListener('click', function () { go('csv', $('acc-exp-csv')); });
+    if ($('acc-report')) $('acc-report').addEventListener('click', async function () {
+      var b = $('acc-report');
+      b.disabled = true;
+      try {
+        var r = await fetch('/api/export?format=report', { headers: { authorization: 'Bearer ' + state.token } });
+        if (!r.ok) throw new Error('فشل تجهيز التقرير');
+        var html = await r.text();
+        var w = window.open('', '_blank');
+        if (!w) { $('acc-exp-msg').textContent = 'المتصفح منع فتح نافذة التقرير. اسمح بالنوافذ وجرب تاني.'; }
+        else { w.document.write(html); w.document.close(); $('acc-exp-msg').textContent = 'التقرير اتفتح في نافذة جديدة — اطبعه أو احفظه PDF من هناك.'; }
+      } catch (e) { $('acc-exp-msg').textContent = e.message; }
+      finally { b.disabled = false; }
+    });
     var line = $('export-rollup');
     if (!line || !state.token) return;
     try {

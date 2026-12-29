@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { authed, getUser, saveUser, publicUser, json, writeJson } from '../lib/store.js';
 import { planInfo, ensurePlan } from '../lib/plan.js';
 import { modelConfig } from '../lib/model.js';
+import { addEvents, makeEvent } from '../lib/events.js';
+import { getTeam, actorFrom } from '../lib/team.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 
@@ -20,6 +22,8 @@ export default async function handler(req, res) {
     if (typeof b.name === 'string') user.name = b.name.trim().slice(0, 60);
     if (b.employees != null) user.employees = Math.max(1, Math.min(500, parseInt(b.employees, 10) || 1));
     if (b.accountType === 'office' || b.accountType === 'individual') user.accountType = b.accountType;
+    const wasConsent = user.modelConsent === true;
+    const wasOptIn = user.modelOptIn === true;
     if (b.modelConsent === true || b.modelConsent === false) user.modelConsent = b.modelConsent === true;
     if (b.modelOptIn === true || b.modelOptIn === false) user.modelOptIn = b.modelOptIn === true;
     let newExtKey = null;
@@ -34,6 +38,29 @@ export default async function handler(req, res) {
     }
     if (b.extKey === false) { user.extKeyHash = null; user.extKeyAt = null; }
     await saveUser(user);
+    /* تغيير الموافقة بيتسجل كحدث — عشان تقرير الالتزام يقول إمتى اتغيرت، مش بس حالتها دلوقتي. */
+    try {
+      const changes = [];
+      if (b.modelConsent === true || b.modelConsent === false) {
+        if ((user.modelConsent === true) !== wasConsent) {
+          changes.push(makeEvent(user, { id: 'owner', name: (user.officeName || user.name || user.email || ''), role: 'owner' }, {
+            type: 'consent', what: user.modelConsent ? 'موافقة على إرسال مقاطع معمّاة لموديل' : 'إلغاء الموافقة على الموديل',
+            before: wasConsent ? 'موافق' : 'مش موافق', after: user.modelConsent ? 'موافق' : 'مش موافق',
+            meta: { field: 'modelConsent' }
+          }));
+        }
+      }
+      if (b.modelOptIn === true || b.modelOptIn === false) {
+        if ((user.modelOptIn === true) !== wasOptIn) {
+          changes.push(makeEvent(user, { id: 'owner', name: (user.officeName || user.name || user.email || ''), role: 'owner' }, {
+            type: 'consent', what: user.modelOptIn ? 'تشغيل الموديل على مستندات القطاع ده' : 'قفل الموديل على مستندات القطاع ده',
+            before: wasOptIn ? 'مفتوح' : 'مقفول', after: user.modelOptIn ? 'مفتوح' : 'مقفول',
+            meta: { field: 'modelOptIn' }
+          }));
+        }
+      }
+      if (changes.length) await addEvents(user.id, changes);
+    } catch (e) { /* السجل مش حرج لتغيير الإعداد */ }
     return json(res, 200, { user: publicUser(user), plan: planInfo(user), extKey: newExtKey,
       extKeySet: !!user.extKeyHash, extKeyAt: user.extKeyAt || null,
       model: { connected: modelConfig().enabled, consent: user.modelConsent === true, optIn: user.modelOptIn === true } });
