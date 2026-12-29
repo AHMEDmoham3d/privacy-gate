@@ -1,4 +1,5 @@
 import { authed, getUser, json } from '../lib/store.js';
+import { keyInfo } from '../lib/extkey.js';
 import { getKb, search, buildAnswer, totals } from '../lib/kb.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 import { addEvents, makeEvent } from '../lib/events.js';
@@ -11,10 +12,15 @@ import crypto from 'node:crypto';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
-  const uid = authed(req);
+  const sessionUid = authed(req);
+  const info = sessionUid ? null : await keyInfo(req);
+  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر.' });
+  const uid = sessionUid || (info && info.uid);
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
+  /* العضو اللي داخل بمفتاحه بيتحسب باسمه هو — مش باسم اللي هيقوله في الطلب */
+  if (info && info.member && req.body) req.body.actorId = info.member.id;
 
   if (String((req.body || {}).mode || '') === 'agent') {
     const qa = String((req.body || {}).q || '').replace(/\s+/g, ' ').trim().slice(0, 600);

@@ -1,4 +1,5 @@
 import { authed, getUser, json } from '../lib/store.js';
+import { keyInfo } from '../lib/extkey.js';
 import { getKb, saveKb, newDocId, chunkText, totals, MAX_DOCS, MAX_TOTAL_CHARS, MAX_DOC_CHARS } from '../lib/kb.js';
 import { docxToText } from '../lib/docx.js';
 import { getTeam, actorFrom } from '../lib/team.js';
@@ -11,10 +12,15 @@ function meta(d) {
 }
 
 export default async function handler(req, res) {
-  const uid = authed(req);
+  const sessionUid = authed(req);
+  const info = sessionUid ? null : await keyInfo(req);
+  if (info && info.revoked) return json(res, 403, { error: 'revoked', message: 'المفتاح ده مش شغال. المكتب شال العضو أو المفتاح اتغيّر.' });
+  const uid = sessionUid || (info && info.uid);
   if (!uid) return json(res, 401, { error: 'auth' });
   const user = await getUser(uid);
   if (!user) return json(res, 401, { error: 'auth' });
+  /* المفتاح بيفتح المساحة للقراءة والسؤال والرفع — المسح لصاحب الحساب بس */
+  if (info && req.method === 'DELETE') return json(res, 403, { error: 'scope', message: 'مسح المستندات من صفحة المكتب بس.' });
 
   try {
     const kb = await getKb(uid);
