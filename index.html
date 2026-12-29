@@ -364,6 +364,30 @@
         <h2>الحساب</h2>
         <div class="rows" id="account-rows"></div>
       </div>
+      <div class="panel" id="team-panel" hidden>
+        <h2>فريق المكتب</h2>
+        <p class="fine">كل عضو له <b>مفتاحه الخاص</b> — مش مفتاح المكتب. المفتاح بيظهر <b>مرة واحدة</b> وقت الإضافة (المخزّن عندنا هاشه)، والعضو بيلزقه في الإضافة مرة واحدة. لو شلت عضو، مفتاحه بيبطل من أول فحص بعده، والسجل اللي اتكتب باسمه بيفضل مكانه.</p>
+        <div class="rows" id="team-list"></div>
+        <div id="team-key-box" hidden>
+          <p class="msg" id="team-key-msg"></p>
+          <div class="key-row"><code dir="ltr" id="team-key-val"></code><button class="btn ghost sm" id="team-key-copy" type="button">انسخ</button></div>
+        </div>
+        <div class="two">
+          <label class="lbl">اسم العضو
+            <input type="text" id="member-name" placeholder="د. سارة منصور" autocomplete="off">
+          </label>
+          <label class="lbl">الدور
+            <select id="member-role"></select>
+          </label>
+        </div>
+        <label class="lbl">القسم
+          <select id="member-dept"></select>
+        </label>
+        <div class="actions">
+          <button class="btn primary sm" id="member-add" type="button">ضيف عضو</button>
+        </div>
+        <p class="msg" id="team-msg"></p>
+      </div>
       <div class="panel">
         <h2>مفتاح الإضافة</h2>
         <p class="fine"><b>الإضافة بتقرا اللي بيتكتب في شات جي بي تي وكلود وجيميني</b> عشان تفحصه قبل ما يتبعت. الفحص نفسه على جهازك، واللي بيوصل حسابك من الإضافة: <b>نوع الحساس وعدده والدومين والوقت</b> — مش النص ولا القيمة. المفتاح بيتعرض مرة واحدة، والمخزّن عندنا هاشه بس، وبيسمح <b>بالكتابة بس</b> (مش قراءة السجل ولا مسحه).</p>

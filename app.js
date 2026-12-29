@@ -84,6 +84,7 @@
     team() { return API.call('/api/team'); },
     addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
     delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
+    rotateMember(memberId) { return API.call('/api/team', { method: 'POST', body: { action: 'rotate', memberId: memberId } }); },
     profile(actorId) { return API.call('/api/profile' + (actorId ? '?actorId=' + encodeURIComponent(actorId) : '')); },
     brain(actorId) { return fetch('/api/export?format=brain' + (actorId ? '&actorId=' + encodeURIComponent(actorId) : ''), { headers: { authorization: 'Bearer ' + state.token } }); }
   };
@@ -680,6 +681,9 @@
     renderSectorChips($('sector-chips-account'), u.sector, function () {});
     $('office-edit-wrap').hidden = u.accountType !== 'office';
     $('office-edit').value = u.officeName || '';
+    var tp = $('team-panel');
+    if (tp) tp.hidden = u.accountType !== 'office';
+    if (u.accountType === 'office' && !TEAM.loaded) loadTeam();
   }
 
   function initAccount() {
@@ -1537,6 +1541,123 @@
     }
   }
 
+  /* ==================== فريق المكتب ==================== */
+  var TEAM = { data: null, loaded: false };
+
+  function teamRow(m) {
+    var meta = [m.roleLabel || m.role || '', m.department].filter(Boolean).join(' · ');
+    return '<div class="row">' +
+      '<span>' + esc(m.name) + (meta ? ' — ' + esc(meta) : '') + (m.keySet ? '' : ' · مفيش مفتاح') + '</span>' +
+      '<span class="msg-actions">' +
+        '<button type="button" data-act="rotate" data-id="' + esc(m.id) + '">مفتاح جديد</button>' +
+        '<button type="button" data-act="remove" data-id="' + esc(m.id) + '">شيل</button>' +
+      '</span>' +
+    '</div>';
+  }
+
+  function fillSelect(sel, items, valueKey, labelKey) {
+    if (!sel) return;
+    sel.innerHTML = items.map(function (x) {
+      var v = valueKey ? x[valueKey] : x;
+      var l = labelKey ? x[labelKey] : (x || 'من غير قسم');
+      return '<option value="' + esc(v) + '">' + esc(l) + '</option>';
+    }).join('');
+  }
+
+  function renderTeam(d) {
+    TEAM.data = d; TEAM.loaded = true;
+    var box = $('team-list');
+    if (!box) return;
+    var roles = d.roles || {};
+    var depts = d.departments || [''];
+    var roleSel = $('member-role'), deptSel = $('member-dept');
+    if (roleSel && !roleSel.options.length) {
+      fillSelect(roleSel, Object.keys(roles).filter(function (k) { return k !== 'owner'; }).map(function (k) {
+        return { v: k, l: roles[k] };
+      }), 'v', 'l');
+      if (roles.employee) roleSel.value = 'employee';
+    }
+    if (deptSel && !deptSel.options.length) {
+      fillSelect(deptSel, depts.map(function (x) { return { v: x, l: x || 'من غير قسم' }; }), 'v', 'l');
+    }
+    var ms = d.members || [];
+    var ownerName = (d.owner && d.owner.name) ? d.owner.name : 'صاحب المكتب';
+    var ownerLine = '<div class="row"><span>' + esc(ownerName) + ' — مفتاح المكتب</span><span></span></div>';
+    box.innerHTML = ownerLine + (ms.length ? ms.map(teamRow).join('') :
+      '<div class="row dim"><span>لسه مفيش أعضاء. ضيف أول واحد تحت.</span><span></span></div>');
+
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-act]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-id');
+        if (b.getAttribute('data-act') === 'remove') removeMember(id);
+        else rotateMember(id);
+      });
+    });
+  }
+
+  async function loadTeam() {
+    try {
+      renderTeam(await API.team());
+    } catch (e) {
+      if ($('team-msg')) $('team-msg').textContent = e.message || 'مقدرتش أجيب الفريق.';
+    }
+  }
+
+  function showMemberKey(key, msg) {
+    if ($('team-key-val')) $('team-key-val').textContent = key || '';
+    if ($('team-key-box')) $('team-key-box').hidden = false;
+    if ($('team-key-msg')) $('team-key-msg').textContent = msg || 'انسخه وابعته للعضو — مش هيتعرض تاني.';
+  }
+
+  async function addMember() {
+    var name = (($('member-name') && $('member-name').value) || '').trim();
+    var role = $('member-role') ? $('member-role').value : 'employee';
+    var department = $('member-dept') ? $('member-dept').value : '';
+    var msg = $('team-msg');
+    if (name.length < 2) { if (msg) msg.textContent = 'اكتب اسم العضو.'; return; }
+    var btn = $('member-add');
+    if (btn) { btn.disabled = true; btn.textContent = 'بيضيف…'; }
+    try {
+      var r = await API.addMember({ name: name, role: role, department: department });
+      if ($('member-name')) $('member-name').value = '';
+      showMemberKey(r.extKey, 'اتضاف ' + r.member.name + '. ده مفتاحه — انسخه وابعتهوله دلوقتي، مش هيتعرض تاني.');
+      renderTeam({ members: r.members, roles: r.roles,
+        departments: (TEAM.data && TEAM.data.departments) || [''], owner: TEAM.data && TEAM.data.owner });
+      if (msg) msg.textContent = '';
+    } catch (e) {
+      if (msg) msg.textContent = e.message || 'مقدرتش أضيف العضو.';
+    } finally { if (btn) { btn.disabled = false; btn.textContent = 'ضيف عضو'; } }
+  }
+
+  async function rotateMember(id) {
+    try {
+      var r = await API.rotateMember(id);
+      showMemberKey(r.extKey, 'مفتاح جديد لـ' + r.member.name + '. المفتاح القديم اتلغى.');
+      if ($('team-msg')) $('team-msg').textContent = '';
+      loadTeam();
+    } catch (e) { if ($('team-msg')) $('team-msg').textContent = e.message || 'مقدرتش أجدد المفتاح.'; }
+  }
+
+  async function removeMember(id) {
+    var m = ((TEAM.data && TEAM.data.members) || []).filter(function (x) { return x.id === id; })[0];
+    if (!confirm('تشيل ' + (m ? m.name : 'العضو') + '؟ مفتاحه هيبطل من أول فحص بعده.')) return;
+    try {
+      await API.delMember(id);
+      if ($('team-key-box')) $('team-key-box').hidden = true;
+      if ($('team-msg')) $('team-msg').textContent = 'العضو اتشال ومفتاحه اتلغى.';
+      loadTeam();
+    } catch (e) { if ($('team-msg')) $('team-msg').textContent = e.message || 'مقدرتش أشيل العضو.'; }
+  }
+
+  function initTeam() {
+    if ($('member-add')) $('member-add').addEventListener('click', addMember);
+    if ($('team-key-copy')) $('team-key-copy').addEventListener('click', function () {
+      var v = $('team-key-val');
+      if (!v) return;
+      try { navigator.clipboard.writeText(v.textContent); if ($('team-key-msg')) $('team-key-msg').textContent = 'اتنسخ.'; } catch (e) {}
+    });
+  }
+
   /* ==================== مفتاح الإضافة ==================== */
   function renderExtKey(set, at) {
     var st = $('ext-key-state');
@@ -1797,7 +1918,7 @@
   }
 
   async function boot() {
-    initAuth(); initTabs(); initScan(); initAccount(); initSpace(); initExtKey(); initKnowledge(); initStart(); initAgent(); initConsent();
+    initAuth(); initTabs(); initScan(); initAccount(); initTeam(); initSpace(); initExtKey(); initKnowledge(); initStart(); initAgent(); initConsent();
     var prefill = readHashPayload();
     if (prefill) {
       var box = $('paste-box');
