@@ -647,7 +647,7 @@
       return '<div class="log-row">' +
         '<span class="src"><bdi>' + esc(name) + '</bdi></span>' +
         '<span class="num">' + s.total + ' عنصر</span>' +
-        '<span class="meta">' + esc(tpl.short) + ext + ' · ' + esc(fmtWhen(s.at)) + '</span>' +
+        '<span class="meta">' + (s.actor && s.actor.name ? esc(s.actor.name) + ' · ' : '') + esc(tpl.short) + ext + ' · ' + esc(fmtWhen(s.at)) + '</span>' +
         '</div>';
     }).join('');
   }
@@ -1379,13 +1379,8 @@
       (state.user.accountType === 'individual' ? '' :
       '<div class="panel"><h2>فريق المكتب</h2>' +
         '<p class="fine">كل حدث بيتسجل باسم الشخص ودوره. اللي بتختاره فوق في «بتشتغل باسم» هو اللي بيتحسب عليه السؤال والتصحيح.</p>' +
-        '<div class="docs" id="team-list">' + teamRows + '</div>' +
-        '<div class="two">' +
-          '<label class="lbl">اسم الشخص<input type="text" id="m-name" maxlength="60" placeholder="مثال: سارة"></label>' +
-          '<label class="lbl">الدور<select id="m-role"></select></label>' +
-        '</div>' +
-        '<button class="btn ghost sm" id="m-add">ضيف للفريق</button>' +
-        '<p class="msg" id="m-msg"></p></div>') +
+        '<div class="docs" id="k-team-list">' + teamRows + '</div>' +
+        '<p class="fine">الإضافة والتوزيع (القسم والدور والمفتاح) بقوا في <b>تبويب الحساب ← فريق المكتب</b> — هناك المفتاح بيظهر مرة واحدة، ومن هناك بيتشال العضو.</p></div>') +
 
       '<div class="panel"><h2>اسحب عقلك</h2>' +
         '<p class="fine">عقلك = اللي اتعلمته من استخدامك انت: أسئلتك، تصحيحاتك، والمواضيع اللي اشتغلت عليها. بينزل ملف JSON تاخده معاك على أي جهاز.</p>' +
