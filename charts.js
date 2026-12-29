@@ -172,7 +172,13 @@
         svg.setAttribute('aria-label', 'المبلغ المحصّل في كل شهر من آخر ٦ شهور');
         months.forEach(function (m, i) {
           var cx = slot * i + slot / 2;
-          if (!m.amount) return;
+          if (!m.amount) {
+            svg.appendChild(svgEl('line', { x1: cx - 7, y1: padT + plotH + .5, x2: cx + 7, y2: padT + plotH + .5, class: 'ch-slot' }));
+            var z = svgEl('text', { x: cx, y: padT + plotH - 6, 'text-anchor': 'middle', class: 'ch-zero' });
+            z.textContent = '0';
+            svg.appendChild(z);
+            return;
+          }
           var h = Math.max(2, (m.amount / max) * plotH);
           svg.appendChild(svgEl('rect', { x: cx - bw / 2, y: padT + plotH - h, width: bw, height: h, rx: 2, class: 'bar-soft' }));
           var v = svgEl('text', { x: cx, y: padT + plotH - h - 5, 'text-anchor': 'middle', class: 'ch-val' });
