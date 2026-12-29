@@ -22,3 +22,7 @@ jobs:
           node-version: '22'
       - name: screen count == server redaction, over all 24 cases
         run: node redact-parity.mjs
+      - name: the extension package carries the site's own engine and policy, byte for byte
+        run: cmp engine.js extension/engine.js && cmp redact-core.js extension/redact-core.js
+      - name: the packaged extension counts and redacts like the site, over all 24 cases
+        run: node extension-parity.mjs
