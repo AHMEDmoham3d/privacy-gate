@@ -1934,24 +1934,24 @@
   }
 
   /* شاشة التجديد: بتقول بصراحة إيه اللي موقوف وإيه اللي لسه شغال */
+  /* شاشة التجديد: طبقة فوق الصفحة كلها — بتقول بصراحة إيه اللي موقوف وإيه اللي لسه شغال */
   function showRenew() {
     var sub = state.subscription || {};
-    var bootEl = document.getElementById('boot');
-    if (bootEl) bootEl.hidden = true;
-    var host = document.querySelector('main.wrap') || document.body;
-    host.hidden = false;
+    var old = document.getElementById('renew-layer');
+    if (old) old.remove();
     var box = document.createElement('div');
-    box.className = 'panel';
-    box.style.maxWidth = '640px';
-    box.style.margin = '48px auto';
+    box.id = 'renew-layer';
+    box.setAttribute('dir', 'rtl');
+    box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:48px 20px;font-family:inherit';
     var stateTxt = sub.state === 'cancelled' ? 'الاشتراك موقوف.' : (sub.state === 'expired' ? 'التجربة خلصت.' : 'الحساب موقوف.');
-    box.innerHTML = '<h2>المساحة موقوفة</h2>' +
-      '<p><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
-      '<p class="fine">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
-      (sub.trialEnd ? '<p class="fine">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
-      '<div class="actions"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>';
-    host.innerHTML = '';
-    host.appendChild(box);
+    box.innerHTML = '<div style="max-width:620px;margin:0 auto">' +
+      '<h1 style="font-size:26px;margin:0 0 10px">المساحة موقوفة</h1>' +
+      '<p style="font-size:15px;line-height:1.9"><b>' + esc(stateTxt) + '</b> مساحة المكتب وسجله وتصديره موقوفين لحد التجديد.</p>' +
+      '<p style="font-size:14px;line-height:1.9;color:#444">الفحص على جهازك <b>لسه شغال زي ما هو</b> — ده مجاني دايمًا ومش بيتقفل مع الاشتراك. اللي بيتقفل هو سجل المكتب ومساحته وخدمته.</p>' +
+      (sub.trialEnd ? '<p style="font-size:13px;color:#666">التجربة كانت بتنتهي: ' + esc(fmtDate(sub.trialEnd)) + '</p>' : '') +
+      '<div style="margin-top:18px"><button class="btn ghost sm" id="renew-out" type="button">خروج</button></div>' +
+      '</div>';
+    document.body.appendChild(box);
     var out = document.getElementById('renew-out');
     if (out) out.addEventListener('click', function () { localStorage.removeItem(TOKEN_KEY); location.reload(); });
   }
