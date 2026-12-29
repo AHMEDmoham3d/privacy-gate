@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تركيب الإضافة — بوابة الخصوصية</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* صفحة التركيب: ورق الموقع نفسه، زرار واحد حسب المتصفح، وسطور حقائق مش كلام تسويق. */
+  .ins-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--pad);border-bottom:1px solid var(--line);background:var(--surface)}
+  .ins-bar .brand{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--ink)}
+  .ins-bar .mark{width:19px;height:19px}
+  .ins-bar a.back{font-size:12.5px;color:var(--ink-2);text-decoration:none;border:1px solid var(--line);border-radius:var(--pill);padding:5px 13px;background:var(--paper)}
+  .ins-bar a.back:hover{border-color:var(--faint);color:var(--ink)}
+  .ins{max-width:820px;margin:0 auto;padding:26px var(--pad) 54px}
+  .ins h1{font-family:var(--serif);font-size:clamp(27px,4.6vw,38px);font-weight:400;line-height:1.22;margin:10px 0 6px}
+  .ins .who{font-size:13.5px;line-height:1.9;color:var(--ink-2);margin:0 0 18px}
+  .ins .who b{color:var(--ink);font-weight:600}
+  .ins .panel{padding:18px 20px 20px}
+  .ins .panel h2{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 7px}
+  .ins .act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:13px 0 0}
+  .ins ol.steps{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid var(--line-2)}
+  .ins ol.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:13.5px;line-height:1.85;color:var(--ink-2)}
+  .ins ol.steps .n{font-family:var(--serif);font-size:15px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .ins code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 6px;direction:ltr;display:inline-block}
+  .facts{margin:14px 0 0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--surface-2)}
+  .facts > div{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:10px 14px;border-top:1px solid var(--line-2);font-size:13px;line-height:1.85}
+  .facts > div:first-child{border-top:0}
+  .facts .k{color:var(--muted);font-size:12px}
+  .facts .v{color:var(--ink-2);min-width:0}
+  .facts .v b{color:var(--ink);font-weight:600}
+  .ins .foot{margin-top:18px;padding-top:13px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.9;color:var(--muted)}
+  .ins .foot a{color:var(--ink-2)}
+  @media(max-width:600px){
+    .facts > div{grid-template-columns:1fr;gap:2px}
+    .ins{padding-top:18px}
+  }
+</style>
+</head>
+<body>
+<div class="ins-bar">
+  <span class="brand"><span class="mark" aria-hidden="true"></span> بوابة الخصوصية</span>
+  <a class="back" href="/">رجوع للتطبيق</a>
+</div>
+
+<main class="ins">
+  <h1>تركيب الإضافة</h1>
+  <p class="who" id="who">جارٍ تحديد المتصفح…</p>
+
+  <div class="panel">
+    <h2 id="title">الفحص قبل الإرسال</h2>
+    <p class="fine" id="line"></p>
+    <div class="act" id="act"></div>
+    <div id="steps"></div>
+  </div>
+
+  <div class="facts" id="facts">
+    <div><span class="k">بيقرا إيه</span><span class="v">نص مربع الكتابة في شات جي بي تي وكلود وجيميني، لحظة الإرسال بس. التعمية بتحصل على جهازك.</span></div>
+    <div><span class="k">بيوصل حسابك إيه</span><span class="v"><b>نوع الحساس وعدده والدومين والوقت وقرارك</b> — مش النص ولا القيمة.</span></div>
+    <div><span class="k">التحديثات</span><span class="v">الإضافة بتقارن نفسها بالمنشور، ولو فيه أحدث بتقولك <b>إيه اللي اتغيّر</b> وتنزّله.</span></div>
+  </div>
+
+  <p class="foot">
+    الطريقة اليدوية القديمة (فولدر من زيب، من غير متجر) لسه موجودة في <a href="/setup.html">خطوات التركيب</a>.
+    الإصدار الحالي <b id="ver">0.5.3</b>.
+  </p>
+</main>
+
+<script>
+/* روابط المتاجر — المكان الوحيد اللي بيتغيّر.
+   فاضي = الصفحة بتدي الزيب والخطوات اليدوية لنفس المتصفح.
+   مليان = نفس الصفحة بتقلب على زرار المتجر، ومفيش أي تغيير تاني مطلوب. */
+var STORE = {
+  chrome: '',   /* Chrome Web Store — بيخدم كروم وإيدج وبريف وأوبرا وفيفالدي */
+  firefox: ''   /* addons.mozilla.org */
+};
+var ZIP = '/privacy-gate-extension-0.5.3.zip';
+
+/* المتصفحات اللي بتتركب من متجر كروم (كلها كروميوم) */
+var CHROMIUM = {
+  chrome:  { name: 'كروم',     label: 'نزّل الإضافة لكروم' },
+  edge:    { name: 'إيدج',     label: 'نزّل الإضافة لإيدج' },
+  brave:   { name: 'بريف',     label: 'نزّل الإضافة لبريف' },
+  opera:   { name: 'أوبرا',    label: 'نزّل الإضافة لأوبرا' },
+  vivaldi: { name: 'فيفالدي',  label: 'نزّل الإضافة لفيفالدي' }
+};
+
+function detect() {
+  var ua = navigator.userAgent || '';
+  /* على iOS كل المتصفحات نفس المحرك، ومفيش إضافات — بنعاملها زي سفاري */
+  if (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return 'safari';
+  if (/Firefox\//.test(ua)) return 'firefox';
+  if (/Edg\//.test(ua)) return 'edge';
+  if (/OPR\/|Opera/.test(ua)) return 'opera';
+  if (/Vivaldi/.test(ua)) return 'vivaldi';
+  if (navigator.brave && typeof navigator.brave.isBrave === 'function') return 'brave';
+  if (/Safari\//.test(ua) && !/Chrome\/|Chromium\//.test(ua)) return 'safari';
+  if (/Chrome\/|Chromium\//.test(ua)) return 'chrome';
+  return 'other';
+}
+
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function link(cls, text, href, download) {
+  var a = el('a', cls, text);
+  a.href = href;
+  if (download) a.setAttribute('download', '');
+  return a;
+}
+function stepsBox(rows) {
+  var ol = el('ol', 'steps');
+  rows.forEach(function (t, i) {
+    var li = el('li');
+    li.appendChild(el('span', 'n', ['١', '٢', '٣', '٤'][i] || String(i + 1)));
+    var body = el('span');
+    body.innerHTML = t;
+    li.appendChild(body);
+    ol.appendChild(li);
+  });
+  return ol;
+}
+var MANUAL = [
+  'نزّل الزيب وفك ضغطه في فولدر ثابت على جهازك.',
+  'افتح <code>chrome://extensions</code> وفعّل «وضع المطور».',
+  '«تحميل غير مضغوط» وحدّد <b>الفولدر</b> — مش ملف الزيب.',
+  'دوس أيقونة الإضافة والصق مفتاح الحساب اللي المكتب بيديه لك.'
+];
+
+function paint() {
+  var b = detect();
+  var who = document.getElementById('who');
+  var title = document.getElementById('title');
+  var line = document.getElementById('line');
+  var act = document.getElementById('act');
+  var steps = document.getElementById('steps');
+  act.innerHTML = ''; steps.innerHTML = '';
+
+  if (b === 'safari') {
+    who.innerHTML = 'انت فاتح بـ<b>سفاري</b>.';
+    title.textContent = 'سفاري مش مدعوم دلوقتي';
+    line.textContent = 'مفيش نسخة من الإضافة لسفاري. اللي بتعمله الإضافة موجود في الموقع نفسه: ارفع الملف أو الصق النص، والفحص بيحصل على جهازك.';
+    act.appendChild(link('btn primary sm', 'افحص من الموقع', '/'));
+    return;
+  }
+
+  if (b === 'firefox') {
+    who.innerHTML = 'انت فاتح بـ<b>فايرفوكس</b>.';
+    if (STORE.firefox) {
+      title.textContent = 'الإضافة لفايرفوكس';
+      line.textContent = 'الإضافة على متجر فايرفوكس. التركيب زرار واحد، والتحديثات بتيجي لوحدها بعد كده.';
+      act.appendChild(link('btn primary sm', 'نزّل الإضافة لفايرفوكس', STORE.firefox));
+    } else {
+      title.textContent = 'نسخة فايرفوكس لسه مش منشورة';
+      line.textContent = 'الزيب اللي تحت بتاع كروم ومش بيتركب على فايرفوكس. لحد ما نسخة فايرفوكس تنشر، الطريق هو الفحص من الموقع — نفس الكاشف ونفس السياسة.';
+      act.appendChild(link('btn primary sm', 'افحص من الموقع', '/'));
+      act.appendChild(link('btn ghost sm', 'نزّل زيب كروم', ZIP, true));
+    }
+    return;
+  }
+
+  if (CHROMIUM[b]) {
+    var meta = CHROMIUM[b];
+    who.innerHTML = 'انت فاتح بـ<b>' + meta.name + '</b>.';
+    title.textContent = 'نزّل الإضافة';
+    if (STORE.chrome) {
+      line.textContent = 'الإضافة على متجر كروم. التركيب زرار واحد، والتحديثات بتيجي لوحدها بعد كده.';
+      act.appendChild(link('btn primary sm', 'نزّل الإضافة من المتجر', STORE.chrome));
+    } else {
+      line.textContent = 'الإضافة لسه مش على متجر كروم، فبتتركب من الزيب مرة واحدة. التحديث بيوصلك من الإضافة نفسها لما تنزل نسخة أحدث.';
+      act.appendChild(link('btn primary sm', meta.label, ZIP, true));
+      act.appendChild(link('btn ghost sm', 'خطوات التركيب', '/setup.html'));
+      steps.appendChild(stepsBox(MANUAL));
+    }
+    return;
+  }
+
+  who.textContent = 'معرفناش نوع المتصفح من الصفحة.';
+  title.textContent = 'اختار من الاتنين';
+  line.textContent = 'لو بتستخدم كروم أو إيدج أو بريف أو أوبرا أو فيفالدي، الزيب بيتركب عندك. لو فايرفوكس، استنى نسخته.';
+  act.appendChild(link('btn primary sm', 'نزّل الإضافة', ZIP, true));
+  act.appendChild(link('btn ghost sm', 'خطوات التركيب', '/setup.html'));
+  steps.appendChild(stepsBox(MANUAL));
+}
+
+paint();
+</script>
+</body>
+</html>
