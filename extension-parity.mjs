@@ -40,7 +40,7 @@ function redactWith(bundle, text, sector) {
 }
 
 /* الحزمة الجديدة — بنفك الزيب المنشور ونختبر اللي جواه بالظبط */
-const newZip = path.join(root, 'privacy-gate-extension-0.5.2.zip');
+const newZip = path.join(root, 'privacy-gate-extension-0.5.3.zip');
 const zipDir = '/tmp/pkg-052';
 if (fs.existsSync(newZip)) {
   fs.rmSync(zipDir, { recursive: true, force: true });
