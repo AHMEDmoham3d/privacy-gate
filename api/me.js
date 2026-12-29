@@ -3,6 +3,7 @@ import { authed, getUser, saveUser, publicUser, json, writeJson, addToIndex } fr
 import { planInfo, ensurePlan } from '../lib/plan.js';
 import { stateOf, blockedState, RENEW_MESSAGE, TRIAL_DAYS } from '../lib/billing.js';
 import { modelConfig } from '../lib/model.js';
+import { keyHash } from '../lib/extkey.js';
 import { addEvents, makeEvent } from '../lib/events.js';
 import { getTeam, actorFrom } from '../lib/team.js';
 
@@ -36,7 +37,7 @@ export default async function handler(req, res) {
     if (b.extKey === true) {
       /* مفتاح للإضافة: بيتعرض مرة واحدة، والمخزّن هاش بس. أي توليد جديد بيلغي القديم. */
       newExtKey = 'pgx_' + crypto.randomBytes(16).toString('hex');
-      const h = crypto.createHash('sha256').update(newExtKey).digest('hex');
+      const h = keyHash(newExtKey);
       user.extKeyHash = h;
       user.extKeyAt = new Date().toISOString();
       /* فهرس: الهاش → الحساب. المفتاح نفسه مش بيتخزن ومش بيحتوي أي معرّف. */

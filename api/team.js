@@ -4,15 +4,14 @@ import { authed, getUser, json, writeJson } from '../lib/store.js';
 import { getTeam, saveTeam, newMemberId, actorFrom } from '../lib/team.js';
 import { ROLES } from '../lib/roles.js';
 import { addEvents, makeEvent } from '../lib/events.js';
+import { keyHash } from '../lib/extkey.js';
 
 const DEPTS = ['', 'الاستقبال', 'الأشعة', 'المعمل', 'الصيدلية', 'الحسابات', 'القضايا', 'العقود', 'المراجعة', 'الإدارة'];
 
 function memberKey() {
   return 'pgx_' + crypto.randomBytes(16).toString('hex');
 }
-function keyHash(k) {
-  return crypto.createHash('sha256').update(k).digest('hex');
-}
+
 /* الفهرس بيربط الهاش بالحساب والعضو — المفتاح نفسه مش بيتخزن */
 async function putKeyIndex(hash, uid, memberId) {
   await writeJson('xk/' + hash + '.json', { uid: uid, memberId: memberId || null, at: new Date().toISOString() });

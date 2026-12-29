@@ -85,7 +85,9 @@ export default async function handler(req, res) {
     }
 
     const team = await getTeam(uid);
-    const actor = actorFrom(user, team, b.actorId);
+    /* مفتاح عضو = الحدث باسمه هو، مهما كان اللي مكتوب في الطلب */
+    const forced = who.byKey && who.member ? who.member.id : null;
+    const actor = actorFrom(user, team, forced || b.actorId);
     const doc = {
       id: newDocId(), name: name, kind: kind, chars: text.length,
       chunks: chunkText(text), addedAt: new Date().toISOString(), addedBy: actor.name
