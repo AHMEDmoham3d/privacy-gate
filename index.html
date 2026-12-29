@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>بوابة الخصوصية — افحص الملف قبل ما يخرج</title>
 <meta name="description" content="ارفع ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها، ومعاها المقطع اللي اتصاد منه. الفحص بيحصل على جهازك، والملف نفسه مش بيتبعت ولا بيتحفظ.">
-<meta name="theme-color" content="#F6F4EF">
+<meta name="theme-color" content="#F1EFE9">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -185,6 +185,13 @@
         </div>
         <div class="stats" id="start-stats"></div>
         <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
+      </div>
+      <div class="panel" id="start-recent" hidden>
+        <div class="panel-head head-tight">
+          <h2>آخر العمليات</h2>
+          <button class="link-btn" id="start-recent-all" type="button">السجل</button>
+        </div>
+        <div class="recent" id="start-recent-list"></div>
       </div>
     </section>
 
@@ -464,5 +471,6 @@
 <script src="pdftext.js"></script>
 <script src="samples.js"></script>
 <script src="app.js"></script>
+<script src="start-recent.js"></script>
 </body>
 </html>
