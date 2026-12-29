@@ -565,6 +565,7 @@ select{appearance:none; background-image:linear-gradient(45deg,transparent 50%,v
 .vhead{font-size:11px; color:var(--muted); margin-bottom:6px}
 .vbody{font-size:12.5px; line-height:1.95; color:var(--ink-2); background:var(--surface); border:1px solid var(--line-2); border-radius:var(--r-sm); padding:10px 12px; max-height:260px; overflow:auto}
 .vbody b{color:var(--ink); font-weight:600}
+.csv-pre{max-width:100%; overflow:auto}
 .model-ans{font-size:13.5px; line-height:1.9; background:var(--accent-tint); border:1px solid var(--accent-tint-2); border-radius:var(--r-sm); padding:11px 13px}
 .model-cites{font-size:11px; color:var(--muted); margin-top:6px}
 .srcs{display:flex; flex-direction:column; gap:8px; margin-top:8px}
