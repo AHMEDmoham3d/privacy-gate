@@ -6,52 +6,22 @@
 <title>تركيب الإضافة — بوابة الخصوصية</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="styles.css">
-<style>
-  /* صفحة التركيب: ورق الموقع نفسه، زرار واحد حسب المتصفح، وسطور حقائق مش كلام تسويق. */
-  .ins-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px var(--pad);border-bottom:1px solid var(--line);background:var(--surface)}
-  .ins-bar .brand{display:inline-flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--ink)}
-  .ins-bar .mark{width:19px;height:19px}
-  .ins-bar a.back{font-size:12.5px;color:var(--ink-2);text-decoration:none;border:1px solid var(--line);border-radius:var(--pill);padding:5px 13px;background:var(--paper)}
-  .ins-bar a.back:hover{border-color:var(--faint);color:var(--ink)}
-  .ins{max-width:820px;margin:0 auto;padding:26px var(--pad) 54px}
-  .ins h1{font-family:var(--serif);font-size:clamp(27px,4.6vw,38px);font-weight:400;line-height:1.22;margin:10px 0 6px}
-  .ins .who{font-size:13.5px;line-height:1.9;color:var(--ink-2);margin:0 0 18px}
-  .ins .who b{color:var(--ink);font-weight:600}
-  .ins .panel{padding:18px 20px 20px}
-  .ins .panel h2{font-family:var(--serif);font-size:22px;font-weight:400;margin:0 0 7px}
-  .ins .act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:13px 0 0}
-  .ins ol.steps{margin:16px 0 0;padding:0;list-style:none;border-top:1px solid var(--line-2)}
-  .ins ol.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:13.5px;line-height:1.85;color:var(--ink-2)}
-  .ins ol.steps .n{font-family:var(--serif);font-size:15px;color:var(--faint);font-variant-numeric:tabular-nums}
-  .ins code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 6px;direction:ltr;display:inline-block}
-  .facts{margin:14px 0 0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--surface-2)}
-  .facts > div{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:10px 14px;border-top:1px solid var(--line-2);font-size:13px;line-height:1.85}
-  .facts > div:first-child{border-top:0}
-  .facts .k{color:var(--muted);font-size:12px}
-  .facts .v{color:var(--ink-2);min-width:0}
-  .facts .v b{color:var(--ink);font-weight:600}
-  .ins .foot{margin-top:18px;padding-top:13px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.9;color:var(--muted)}
-  .ins .foot a{color:var(--ink-2)}
-  @media(max-width:600px){
-    .facts > div{grid-template-columns:1fr;gap:2px}
-    .ins{padding-top:18px}
-  }
-</style>
+<script src="/install-config.js"></script>
 </head>
 <body>
-<div class="ins-bar">
+<div class="page-bar">
   <span class="brand"><span class="mark" aria-hidden="true"></span> بوابة الخصوصية</span>
   <a class="back" href="/">رجوع للتطبيق</a>
 </div>
 
-<main class="ins">
+<main class="page">
   <h1>تركيب الإضافة</h1>
   <p class="who" id="who">جارٍ تحديد المتصفح…</p>
 
   <div class="panel">
     <h2 id="title">الفحص قبل الإرسال</h2>
     <p class="fine" id="line"></p>
-    <div class="act" id="act"></div>
+    <div class="actions" id="act"></div>
     <div id="steps"></div>
   </div>
 
@@ -61,6 +31,8 @@
     <div><span class="k">التحديثات</span><span class="v">الإضافة بتقارن نفسها بالمنشور، ولو فيه أحدث بتقولك <b>إيه اللي اتغيّر</b> وتنزّله.</span></div>
   </div>
 
+  <p class="warn">لو كنت مركّب النسخة اليدوية من فولدر: لما تنزّل من المتجر، شيل القديمة من <code>chrome://extensions</code> وتركّب الجديدة مرة واحدة. مفتاح الحساب هيتطلب منك تلزقه تاني — كروم بيمسح بيانات الإضافة اللي بتتشال، فالنسخة الجديدة بتبدأ من غير مفتاح.</p>
+
   <p class="foot">
     الطريقة اليدوية القديمة (فولدر من زيب، من غير متجر) لسه موجودة في <a href="/setup.html">خطوات التركيب</a>.
     الإصدار الحالي <b id="ver">0.5.3</b>.
@@ -68,14 +40,10 @@
 </main>
 
 <script>
-/* روابط المتاجر — المكان الوحيد اللي بيتغيّر.
-   فاضي = الصفحة بتدي الزيب والخطوات اليدوية لنفس المتصفح.
-   مليان = نفس الصفحة بتقلب على زرار المتجر، ومفيش أي تغيير تاني مطلوب. */
-var STORE = {
-  chrome: '',   /* Chrome Web Store — بيخدم كروم وإيدج وبريف وأوبرا وفيفالدي */
-  firefox: ''   /* addons.mozilla.org */
-};
-var ZIP = '/privacy-gate-extension-0.5.3.zip';
+/* الأرقام والروابط من install-config.js — مش مكتوبة هنا */
+var CFG = window.PG_INSTALL;
+var STORE = CFG.store;
+var ZIP = CFG.zip;
 
 /* المتصفحات اللي بتتركب من متجر كروم (كلها كروميوم) */
 var CHROMIUM = {
@@ -116,7 +84,7 @@ function stepsBox(rows) {
   var ol = el('ol', 'steps');
   rows.forEach(function (t, i) {
     var li = el('li');
-    li.appendChild(el('span', 'n', ['١', '٢', '٣', '٤'][i] || String(i + 1)));
+    li.appendChild(el('span', 'n', '0' + (i + 1)));
     var body = el('span');
     body.innerHTML = t;
     li.appendChild(body);
@@ -132,6 +100,7 @@ var MANUAL = [
 ];
 
 function paint() {
+  document.getElementById('ver').textContent = CFG.version;
   var b = detect();
   var who = document.getElementById('who');
   var title = document.getElementById('title');

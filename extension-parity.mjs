@@ -86,3 +86,19 @@ console.log('\ncases:', cases,
   '| identical redacted text:', sameText, '/', cases);
 if (bad) { console.log('RESULT: ' + bad + ' case(s) differ'); process.exit(1); }
 console.log('RESULT: the packaged extension and the site agree on every case (count + redacted text)');
+/* الإصدار مكتوب في مكانين بس: manifest الحزمة، وinstall-config.js اللي الصفحتين بيقروا منه.
+   لو اختلفوا، الصفحة بتحمّل زيب غير اللي بتقول عليه. */
+const manifestVer = JSON.parse(fs.readFileSync(path.join(root, 'extension', 'manifest.json'), 'utf8')).version;
+const cfgSrc = fs.readFileSync(path.join(root, 'install-config.js'), 'utf8');
+const cfgVer = (cfgSrc.match(/var version = '([^']+)'/) || [])[1];
+const zipName = 'privacy-gate-extension-' + manifestVer + '.zip';
+console.log('\nversion:', manifestVer, '| install-config.js:', cfgVer, '| zip on disk:', fs.existsSync(path.join(root, zipName)));
+if (cfgVer !== manifestVer) {
+  console.log('RESULT: install-config.js says ' + cfgVer + ' but the package is ' + manifestVer + ' — the pages would download the wrong build');
+  process.exit(1);
+}
+if (!fs.existsSync(path.join(root, zipName))) {
+  console.log('RESULT: install-config.js points at ' + zipName + ' and it is not in the repo');
+  process.exit(1);
+}
+console.log('RESULT: the pages and the package agree on the version (' + manifestVer + ')');
