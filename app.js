@@ -1936,7 +1936,10 @@
   /* شاشة التجديد: بتقول بصراحة إيه اللي موقوف وإيه اللي لسه شغال */
   function showRenew() {
     var sub = state.subscription || {};
+    var bootEl = document.getElementById('boot');
+    if (bootEl) bootEl.hidden = true;
     var host = document.querySelector('main.wrap') || document.body;
+    host.hidden = false;
     var box = document.createElement('div');
     box.className = 'panel';
     box.style.maxWidth = '640px';
