@@ -106,6 +106,8 @@ document.getElementById('scanSel').addEventListener('click', function () {
       var text = (res && res[0] && res[0].result) || '';
       if (text.trim().length < 5) { out.textContent = 'اختار نص في الصفحة الأول، وبعدين اضغط تاني.'; return; }
       var r = E.analyze({ files: [{ name: 'محدد', text: text }], sector: SECTOR });
+      var R = window.PGRedact;
+      if (r && R && R.applyToReport) r = R.applyToReport(r, [{ name: 'محدد', text: text }], E);
       if (!r.total) { out.textContent = 'مفيش حاجة حساسة في النص المحدد.'; return; }
       var t = {};
       r.hits.forEach(function (h) { var l = (E.TYPES[h.type] || { label: h.type }).label; t[l] = (t[l] || 0) + 1; });
@@ -144,6 +146,27 @@ function checkUpdate() {
       document.getElementById('updBtn').addEventListener('click', function () {
         chrome.tabs.create({ url: APP_URL + 'privacy-gate-extension-' + m.version + '.zip' });
       });
+      /* بنقول إيه اللي اتغيّر، مش بس إن فيه جديد */
+      fetch(APP_URL + 'extension/whats-new.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (w) {
+          if (!w || !w.notes || !w.notes.length) return;
+          var msg = document.getElementById('updMsg');
+          msg.innerHTML = '';
+          var ul = document.createElement('ul');
+          ul.className = 'whats';
+          w.notes.forEach(function (n) {
+            var li = document.createElement('li');
+            li.textContent = n;
+            ul.appendChild(li);
+          });
+          msg.appendChild(ul);
+          var tail = document.createElement('div');
+          tail.className = 'fine';
+          tail.textContent = 'نزّلها وفك ضغطها فوق نفس الفولدر، وبعدين دوس ↻ في chrome://extensions — مفتاحك بيفضل محفوظ.';
+          msg.appendChild(tail);
+        })
+        .catch(function () {});
     })
     .catch(function () {});
 }

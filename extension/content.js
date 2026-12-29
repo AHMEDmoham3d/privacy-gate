@@ -248,7 +248,7 @@
     bMasked.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
       var raw = composerText(elx);
-      var out = R ? R.redact(raw, sec).text : raw;
+      var out = (R && R.redactText) ? R.redactText(raw, E.analyze, sec, E).text : raw;
       hideBanner();
       setComposerText(elx, out);
       approved = out;
@@ -280,7 +280,12 @@
     if (bypass) { bypass = false; return false; }
     if (approved && text === approved) { approved = null; return false; }
     var result;
-    try { result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: SEC }); } catch (e) { return false; }
+    try {
+      result = E.analyze({ files: [{ name: 'رسالة', text: text }], sector: SEC });
+      /* نفس عدّاد الموقع بالظبط: السياسة المشتركة هي اللي بتقرر إيه اللي بيتعمّى،
+         فالرقم اللي بيظهر في التحذير هو نفس الرقم اللي شاشة الفحص بتقوله. */
+      if (result && R && R.applyToReport) result = R.applyToReport(result, [{ name: 'رسالة', text: text }], E);
+    } catch (e) { return false; }
     if (!result || !result.total) return false;
     if (ev) {
       ev.preventDefault();
