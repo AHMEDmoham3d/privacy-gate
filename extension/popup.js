@@ -119,7 +119,37 @@ document.getElementById('openApp').addEventListener('click', function () {
   chrome.tabs.create({ url: APP_URL });
 });
 
+/* تحديث بلا «امسح ونزّل من جديد»: بنقارن نسختنا بالمنشورة، ولو فيه أحدث بنقولها وبننزّل الزيب */
+function cmpVer(a, b) {
+  var x = String(a || '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+  var y = String(b || '').split('.').map(function (n) { return parseInt(n, 10) || 0; });
+  for (var i = 0; i < Math.max(x.length, y.length); i++) {
+    var d = (x[i] || 0) - (y[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
+function checkUpdate() {
+  var cur = '0';
+  try { cur = chrome.runtime.getManifest().version; } catch (e) {}
+  fetch(APP_URL + 'extension/manifest.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (m) {
+      if (!m || !m.version) return;
+      if (cmpVer(m.version, cur) <= 0) return;
+      var box = document.getElementById('upd');
+      document.getElementById('updVer').textContent = 'متاح ' + m.version;
+      box.hidden = false;
+      document.getElementById('updBtn').addEventListener('click', function () {
+        chrome.tabs.create({ url: APP_URL + 'privacy-gate-extension-' + m.version + '.zip' });
+      });
+    })
+    .catch(function () {});
+}
+
 try {
   var v = chrome.runtime.getManifest().version;
   if (v) document.getElementById('ver').textContent = v;
 } catch (e) {}
+checkUpdate();
