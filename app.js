@@ -223,7 +223,7 @@
     });
     TAB_KEYS.forEach(function (k) { var el = $('tab-' + k); if (el) el.hidden = k !== t; });
     if (t === 'log') loadLog();
-    if (t === 'account') renderAccount();
+    if (t === 'account') { renderAccount(); initAccountExport(); }
     if (t === 'space') loadDocs();
     if (t === 'knowledge') loadKnowledge();
     if (t === 'agent') renderAgent();
@@ -1467,7 +1467,7 @@
     }
   }
 
-  async function downloadExport(fmt) {
+  async function downloadExport(fmt, msgEl) {
     try {
       var res = await fetch('/api/export?format=' + fmt, { headers: { authorization: 'Bearer ' + state.token } });
       if (!res.ok) throw new Error('فشل التصدير');
@@ -1477,11 +1477,35 @@
       a.download = 'ulmi-knowledge-' + new Date().toISOString().slice(0, 10) + '.' + fmt;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-      $('exp-note').textContent = 'اتنزل ملف ' + fmt.toUpperCase() + '.';
+      if (msgEl) msgEl.textContent = 'اتنزل ملف ' + fmt.toUpperCase() + '.';
+      if ($('exp-note')) $('exp-note').textContent = 'اتنزل ملف ' + fmt.toUpperCase() + '.';
     } catch (e) { $('exp-note').textContent = e.message; }
   }
 
   function initKnowledge() {}
+
+  /* التصدير من تبويب «الحساب»: تلات ملفات، كل واحد بسطر بيقول هو إيه. */
+  async function initAccountExport() {
+    async function go(fmt, btn) {
+      if (btn) btn.disabled = true;
+      try { await downloadExport(fmt, $('acc-exp-msg')); } catch (e) { if ($('acc-exp-msg')) $('acc-exp-msg').textContent = e.message; }
+      finally { if (btn) btn.disabled = false; }
+    }
+    if ($('acc-exp-json')) $('acc-exp-json').addEventListener('click', function () { go('json', $('acc-exp-json')); });
+    if ($('acc-exp-brain')) $('acc-exp-brain').addEventListener('click', function () { go('brain', $('acc-exp-brain')); });
+    if ($('acc-exp-csv')) $('acc-exp-csv').addEventListener('click', function () { go('csv', $('acc-exp-csv')); });
+    var line = $('export-rollup');
+    if (!line || !state.token) return;
+    try {
+      var r = await fetch('/api/profile', { headers: { authorization: 'Bearer ' + state.token } });
+      var d = await r.json();
+      var st = d.stored;
+      if (!st) { line.textContent = 'لسه مفيش أحداث متسجلة — أول استخدام هيفتح البروفايل.'; return; }
+      line.textContent = st.events + ' حدث متسجل · أول نشاط ' + fmtDate(st.firstAt) + ' · آخر نشاط ' + fmtDate(st.lastAt) + ' · ' + st.people.length + ' شخص · البروفايل اتحدّث ' + fmtDate(st.updatedAt);
+    } catch (e) {
+      line.textContent = 'مقدرتش أقرا البروفايل دلوقتي.';
+    }
+  }
 
   /* ==================== الفريق / مين شغال ==================== */
   async function loadTeam() {
