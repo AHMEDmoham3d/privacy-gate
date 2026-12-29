@@ -80,7 +80,7 @@
     addDoc(b) { return API.call('/api/docs', { method: 'POST', body: b }); },
     delDoc(id) { return API.call('/api/docs?id=' + encodeURIComponent(id), { method: 'DELETE' }); },
     ask(b) { return API.call('/api/ask', { method: 'POST', body: b }); },
-    correct(b) { return API.call('/api/correct', { method: 'POST', body: b }); },
+    correct(b) { return API.call('/api/events', { method: 'POST', body: b }); },
     team() { return API.call('/api/team'); },
     addMember(b) { return API.call('/api/team', { method: 'POST', body: b }); },
     delMember(id) { return API.call('/api/team?id=' + encodeURIComponent(id), { method: 'DELETE' }); },

@@ -1,5 +1,5 @@
 import { planInfo } from '../lib/plan.js';
-import { findUserByEmail, checkPassword, makeToken, publicUser, json } from '../lib/store.js';
+import { findUserByEmail, checkPassword, makeToken, publicUser, json, addToIndex } from '../lib/store.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return json(res, 405, { error: 'method' });
@@ -12,6 +12,7 @@ export default async function handler(req, res) {
     if (!user || !checkPassword(password, user.pw)) {
       return json(res, 401, { error: 'auth', message: 'الإيميل أو الباسورد مش صح.' });
     }
+    await addToIndex(user.id);
     return json(res, 200, { token: makeToken(user.id), user: publicUser(user), plan: planInfo(user) });
   } catch (e) {
     return json(res, 500, { error: 'server', message: 'حصلت مشكلة في السيرفر. جرّب تاني.' });

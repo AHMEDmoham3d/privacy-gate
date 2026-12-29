@@ -1,5 +1,5 @@
 import { planInfo } from '../lib/plan.js';
-import { newId, claimEmail, findUserByEmail, saveUser, hashPassword, makeToken, publicUser, json } from '../lib/store.js';
+import { newId, claimEmail, findUserByEmail, saveUser, hashPassword, makeToken, publicUser, json, addToIndex } from '../lib/store.js';
 
 const SECTORS = ['clinic', 'lab', 'law', 'accounting', 'general'];
 
@@ -30,6 +30,7 @@ export default async function handler(req, res) {
     };
     await saveUser(user);
     await claimEmail(email, uid);
+    await addToIndex(uid);
     return json(res, 200, { token: makeToken(uid), user: publicUser(user), plan: planInfo(user) });
   } catch (e) {
     return json(res, 500, { error: 'server', message: 'حصلت مشكلة في السيرفر. جرّب تاني.' });
