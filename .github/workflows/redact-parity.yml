@@ -1,0 +1,24 @@
+name: redaction parity
+
+# البوابة: الرقم اللي شاشة الفحص بتقوله للمستخدم لازم يساوي الرقم اللي السيرفر بيعمّيه فعلًا.
+# الملفات الـ٢٤ (ts-c*.txt) وts-truth.json متسجّلين في الريبو، فمفيش أي تحميل أو تثبيت هنا.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: screen count == server redaction, over all 24 cases
+        run: node redact-parity.mjs
