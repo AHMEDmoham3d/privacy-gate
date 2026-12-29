@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     const events = await getEvents(uid);
     const team = await getTeam(uid);
     const kb = await getKb(uid);
-    const p = computeProfile(user, team, events, totals(kb), (req.query && req.query.actorId) || '');
+    const p = computeProfile(user, team, events, totals(kb), (req.query && req.query.actorId) || 'owner');
     /* البروفايل المتخزّن: بيتحدّث مع كل حدث — بنعرضه جنب المحسوب عشان الفرق يبان. */
     let roll = await getRollup(uid);
     /* مكتب قديم اتسجلت أحداثه قبل ما البروفايل المتخزّن يوجد: بنبنيه مرة واحدة من السجل. */
