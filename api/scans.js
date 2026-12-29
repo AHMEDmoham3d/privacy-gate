@@ -31,6 +31,11 @@ async function keyInfo(req) {
   if (!idx.uid) return null;
   const u = await getUser(idx.uid);
   if (!u) return null;
+  /* حساب موقوف: المفتاح مش بيفتح whoami ولا الكتابة — الرسالة بتقول التجديد */
+  try {
+    const st = await stateOf(u);
+    if (blockedState(st)) return { revoked: true, reason: 'renew', message: RENEW_MESSAGE, uid: u.id, user: u };
+  } catch (e) {}
   if (idx.memberId) {
     const team = await getTeam(idx.uid);
     const m = (team.members || []).filter(function (x) { return x.id === idx.memberId; })[0];
