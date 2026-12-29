@@ -543,12 +543,11 @@ select{
 
 /* ---------- شاشات بعينها ---------- */
 .two{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
-#tab-start{display:grid; grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:16px; align-items:start}
-#tab-start > .panel:nth-child(3){grid-column:1 / -1; grid-row:1}
-#tab-start > .panel:nth-child(1){grid-column:1; grid-row:2}
-#tab-start > #start-recent{grid-column:2; grid-row:2}
-#tab-start > .panel:nth-child(2){grid-column:1 / -1; grid-row:3}
-#tab-start > .panel:nth-child(2) .two{gap:28px}
+#tab-start{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start}
+#tab-start > .panel:nth-child(1){grid-column:1 / -1}
+#tab-start > #start-recent{grid-column:1 / -1}
+#tab-start > .panel:nth-child(3) .two{gap:28px}
+#tab-start .actions .btn{height:34px; font-size:13px}
 #start-recent .log-row{padding-inline:2px}
 #start-recent .log-row:first-child{border-top:0}
 #start-recent .log-row:last-child{border-bottom:0}
@@ -582,11 +581,7 @@ select{
 /* ---------- استجابة ---------- */
 @media (max-width:1080px){
   #tab-start{display:flex; flex-direction:column; align-items:stretch; grid-template-columns:none}
-  #tab-start > .panel:nth-child(1),#tab-start > .panel:nth-child(2),#tab-start > .panel:nth-child(3),#tab-start > #start-recent{grid-column:auto; grid-row:auto}
-  #tab-start > .panel:nth-child(3){order:-3}
-  #tab-start > .panel:nth-child(1){order:-2}
-  #tab-start > #start-recent{order:-1}
-  #tab-start > .panel:nth-child(2){order:0}
+  #tab-start > .panel, #tab-start > #start-recent{grid-column:auto; grid-row:auto}
   #account-rows{grid-template-columns:1fr}
   #account-rows .row:nth-last-child(2){border-bottom:0}
   .auth{grid-template-columns:1fr; max-width:560px}

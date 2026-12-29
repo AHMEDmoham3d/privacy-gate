@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  var MAX = 5;
+  var MAX = 7;
 
   function when(iso) {
     if (!iso) return '';
