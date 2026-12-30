@@ -40,8 +40,8 @@ function redactWith(bundle, text, sector) {
 }
 
 /* الحزمة الجديدة — بنفك الزيب المنشور ونختبر اللي جواه بالظبط */
-const newZip = path.join(root, 'privacy-gate-extension-0.5.3.zip');
-const zipDir = '/tmp/pkg-052';
+const newZip = path.join(root, 'privacy-gate-extension-0.5.4.zip');
+const zipDir = '/tmp/pkg-054';
 if (fs.existsSync(newZip)) {
   fs.rmSync(zipDir, { recursive: true, force: true });
   fs.mkdirSync(zipDir, { recursive: true });
@@ -62,7 +62,7 @@ if (fs.existsSync(oldZip)) {
 }
 
 const pad = (s, n) => String(s).padEnd(n);
-console.log(pad('case', 26), pad('site', 6), pad('old 0.5.1', 10), pad('new 0.5.2', 10), 'redacted text');
+console.log(pad('case', 26), pad('site', 6), pad('old 0.5.1', 10), pad('new 0.5.4', 10), 'redacted text');
 let bad = 0, sameText = 0, cases = 0;
 for (const c of truth) {
   const text = fs.readFileSync(path.join(root, c.file), 'utf8');
