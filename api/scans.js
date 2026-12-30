@@ -97,26 +97,13 @@ export default async function handler(req, res) {
         chars: Math.min(20000000, parseInt(b.chars, 10) || 0),
         total: total, masked: masked, byType: byType
       };
-      /* قرار واحد لكل رسالة: نفس messageId بيكمّل نفس الصف بدل ما يعمل صف جديد */
       const DECISIONS = ['sent_masked', 'sent_raw', 'edited', 'cancelled'];
       const decision = DECISIONS.indexOf(String(b.decision || '')) >= 0 ? String(b.decision) : '';
-      const messageId = /^m[0-9a-z]{6,40}$/.test(String(b.messageId || '')) ? String(b.messageId) : '';
-      scan.messageId = messageId;
       scan.decision = decision;
       /* الصف بيتنسب للعضو اللي مفتاحه بعت — مش للحساب كله */
       if (info && info.member) {
         scan.actor = { name: info.member.name, role: info.member.role,
           roleLabel: ROLES[info.member.role] || info.member.role, department: info.member.department || '' };
-      }
-      if (messageId) {
-        const log0 = await getLog(uid);
-        const idx = log0.scans.findIndex(function (x) { return x.messageId === messageId; });
-        if (idx >= 0) {
-          if (decision) log0.scans[idx].decision = decision;
-          log0.scans[idx].decidedAt = new Date().toISOString();
-          await saveLog(uid, log0);
-          return json(res, 200, { scan: log0.scans[idx], updated: true });
-        }
       }
       const log = await getLog(uid);
       log.scans.unshift(scan);
