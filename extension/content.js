@@ -11,6 +11,7 @@
   var bypass = false;                   /* إحنا اللي بنبعت، فالشريط مايفتحش تاني */
   var banner = null;
   var seen = {};
+  var SEQ = 0;                    /* ترقيم محلي للشريط — مش مشتق من أي كلمة */
 
   /* ---------- الإعداد ---------- */
   function readCfg() {
@@ -103,15 +104,7 @@
     banner = null;
   }
 
-  /* ---------- معرّف الرسالة والتسجيل ---------- */
-  function msgId(text) {
-    var s = location.hostname + '|' + text, h = 2166136261;
-    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    var b = (h >>> 0).toString(36);
-    while (b.length < 7) b = '0' + b;
-    return 'm' + b;
-  }
-
+  /* ---------- التسجيل ---------- */
   /* تسجيل واحد لكل رسالة، وقت القرار. مفيش نص ولا قيمة — نوع وعدد ودومين وقرار. */
   function report(result, sec, id, decision) {
     if (!result || !result.total) return;
@@ -125,7 +118,7 @@
         var byType = {};
         (result.hits || []).forEach(function (h) { byType[h.type] = (byType[h.type] || 0) + 1; });
         var body = { host: location.hostname, sourceKind: 'page', sector: sec, total: result.total,
-          masked: 0, byType: byType, messageId: id, decision: decision };
+          masked: 0, byType: byType, decision: decision };
         try {
           chrome.runtime.sendMessage({ type: 'pg.report', key: key, body: body }, function () { if (chrome.runtime.lastError) {} });
         } catch (e) {}
@@ -292,7 +285,7 @@
       ev.stopPropagation();
       if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     }
-    showBanner(el, text, result, msgId(text), SEC);
+    showBanner(el, text, result, ++SEQ, SEC);
     return true;
   }
 
