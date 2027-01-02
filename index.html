@@ -3,482 +3,369 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>بوابة الخصوصية — افحص الملف قبل ما يخرج</title>
-<meta name="description" content="ارفع ملف أو محادثة واعرف كام رقم قومي وكام موبايل وكام حاجة حساسة ظهرت فيها، ومعاها المقطع اللي اتصاد منه. الفحص بيحصل على جهازك، والملف نفسه مش بيتبعت ولا بيتحفظ.">
-<meta name="theme-color" content="#F7F2E7">
-<link rel="stylesheet" href="styles.css">
+<title>بوابة الخصوصية — نتيجة كخدمة: مستند بيتصنّف، بيتراجع، وبيتعتمد</title>
+<meta name="description" content="بوابة الخصوصية بتحوّل ملفات المكتب لوحدات شغل: مستند بيتقرا ويتصنّف ويتراجع ويتعتمد، والحساب على الوحدة اللي اتقبلت. التعتيم قبل الإرسال، والتوجيه بين المحركات، والشغل والتصحيحات ملك المكتب.">
+<meta name="theme-color" content="#FAFAF9">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 
-<div id="boot" class="boot"><span class="spin" aria-hidden="true"></span> جارٍ التحميل…</div>
-
-<!-- ======================== الدخول / التسجيل ======================== -->
-<section id="view-auth" hidden>
-  <div class="auth">
-    <div class="auth-side">
-      <div class="brand big">
-        <span class="mark" aria-hidden="true"></span>
-        <span>بوابة الخصوصية</span>
-      </div>
-      <h1>اعرف اللي خارج من بياناتك قبل ما يخرج.</h1>
-      <p class="lede">ارفع ملف أو محادثة، وتعرف في دقيقة: كام رقم قومي، كام موبايل، كام تشخيص، كام توكيل — ومع كل واحدة المقطع اللي اتصادت منه عشان تتأكد بنفسك.</p>
-      <ul class="facts">
-        <li><b>الملف بيتقرأ على جهازك.</b><span>مفيش نسخة بتتبعت للسيرفر، ومفيش تخزين للنص.</span></li>
-        <li><b>مفيش موديل ذكاء اصطناعي.</b><span>قواعد + تحقق حسابي (رقم قومي بخانة تحقق، IBAN mod97).</span></li>
-        <li><b>قالب لكل قطاع.</b><span>عيادة، معمل، محاماة، محاسبة — المعرّفات ولغة التقرير بتتغير.</span></li>
-      </ul>
-    </div>
-
-    <div class="auth-card">
-      <div class="seg" role="tablist">
-        <button class="seg-btn on" data-auth="login" role="tab">دخول</button>
-        <button class="seg-btn" data-auth="signup" role="tab">حساب جديد</button>
-      </div>
-
-      <form id="form-login" autocomplete="on">
-        <label class="lbl">الإيميل
-          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
-        </label>
-        <label class="lbl">الباسورد
-          <input type="password" name="password" required autocomplete="current-password" placeholder="••••••••" dir="ltr">
-        </label>
-        <button class="btn primary" type="submit">دخول</button>
-      </form>
-
-      <form id="form-signup" hidden autocomplete="on">
-        <label class="lbl">الإيميل
-          <input type="email" name="email" required autocomplete="username" placeholder="name@office.com" dir="ltr">
-        </label>
-        <label class="lbl">الباسورد
-          <input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="٨ حروف على الأقل" dir="ltr">
-        </label>
-
-        <div class="lbl">الحساب لمين؟
-          <div class="paths" id="type-chips" role="group">
-            <button type="button" class="path on" data-type="office">
-              <b>مكتب · عيادة · معمل</b>
-              <span>فريق وأجهزة، والأرقام للمكتب</span>
-            </button>
-            <button type="button" class="path" data-type="individual">
-              <b>فرد — امتلك ذكاءك</b>
-              <span>عقل بيتكوّن من شغلك انت لوحدك</span>
-            </button>
-          </div>
-        </div>
-
-        <label class="lbl" id="office-wrap">اسم المكتب
-          <input type="text" name="officeName" placeholder="مثال: مكتب النور للمحاماة">
-        </label>
-
-        <label class="lbl" id="office-emp-wrap">عدد الموظفين
-          <input type="number" name="employees" min="1" max="500" value="3" inputmode="numeric">
-        </label>
-
-        <label class="lbl" id="name-wrap" hidden>اسمك
-          <input type="text" name="personName" placeholder="مثال: سارة محمود">
-        </label>
-
-        <div class="lbl" id="sector-wrap">القطاع — هو اللي بيحدد القالب
-          <div class="chips wrap" id="sector-chips-signup" role="group"></div>
-        </div>
-
-        <button class="btn primary" type="submit">أنشئ الحساب</button>
-        <p class="fine">الحساب مجاني. بياناتك (السجل) بتتحفظ على حسابك انت بس — ومحدش تاني بيشوفها.</p>
-      </form>
-
-      <p class="err" id="auth-err" role="alert"></p>
-    </div>
-  </div>
-</section>
-
-<!-- ======================== التطبيق ======================== -->
-<section id="view-app" hidden>
-  <header class="bar">
-    <div class="brand">
+<header class="hdr">
+  <div class="wrap hdr-in">
+    <a class="brand" href="/" aria-label="بوابة الخصوصية">
       <span class="mark" aria-hidden="true"></span>
       <span>بوابة الخصوصية</span>
+    </a>
+    <nav class="nav" aria-label="أقسام الصفحة">
+      <a href="#result">النتيجة</a>
+      <a href="#delivery">التسليم</a>
+      <a href="#security">الأمان</a>
+      <a href="#learning">التعلّم</a>
+      <a href="#run">التشغيل</a>
+      <a href="#price">السعر</a>
+    </nav>
+    <div class="hdr-act">
+      <a class="btn line sm" href="/app.html">دخول</a>
+      <a class="btn primary sm" href="#security">جرّب العدّاد</a>
     </div>
-    <div class="bar-side">
-      <label class="actor-sel" title="مين اللي شغال دلوقتي — كل حدث بيتسجل باسمه ودوره">
-        <span>بتشتغل باسم</span>
-        <select id="actor"></select>
-      </label>
-      <button class="icon-btn" id="logout" title="خروج" aria-label="خروج">خروج</button>
-    </div>
-  </header>
-
-  <div class="shell">
-  <nav class="tabs" role="tablist">
-    <button class="tab on" data-tab="start" data-i="01" role="tab">البداية</button>
-    <button class="tab" data-tab="scan" data-i="02" role="tab">فحص</button>
-    <button class="tab" data-tab="space" data-i="03" role="tab">المساحة</button>
-    <button class="tab" data-tab="agent" data-i="04" role="tab">ذكاءك</button>
-    <button class="tab" data-tab="knowledge" data-i="04" data-for="office" role="tab">المعرفة</button>
-    <button class="tab" data-tab="log" data-i="05" role="tab">السجل</button>
-    <button class="tab" data-tab="account" data-i="06" role="tab">الحساب</button>
-    <div class="rail-foot">
-      <span class="fine rail-name" id="who"></span>
-      <span class="fine" id="rail-plan"></span>
-    </div>
-  </nav>
-
-  <main class="wrap">
-    <!-- ---------- البداية ---------- -->
-    <section id="tab-start" hidden>
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="eyebrow">الأرقام</div>
-            <h2>حالة الحساب</h2>
-          </div>
-        </div>
-        <div class="stats" id="start-stats"></div>
-        <div class="chart-band" id="chart-band" hidden>
-          <div class="chart-cell" id="chart-activity"></div>
-          <div class="chart-cell chart-cell-sm" id="chart-share"></div>
-        </div>
-        <p class="fine" id="start-note">الأرقام دي محسوبة من استخدام الحساب فعلًا.</p>
-      </div>
-      <div class="panel" id="start-recent" hidden>
-        <div class="panel-head head-tight">
-          <h2>آخر العمليات</h2>
-          <button class="link-btn" id="start-recent-all" type="button">السجل</button>
-        </div>
-        <div class="recent" id="start-recent-list"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head head-tight">
-          <div>
-            <div class="eyebrow">البداية</div>
-            <h2>ابدأ من هنا</h2>
-            <p class="fine" id="start-line"></p>
-          </div>
-          <a class="btn primary sm" href="/install.html">ركّب الإضافة</a>
-          <a class="btn ghost sm" href="/setup.html">خطوات التركيب</a>
-        </div>
-        <div class="steps">
-          <div class="step"><b>١</b><span>نزّل الزيب وفك ضغطه في فولدر ثابت.</span></div>
-          <div class="step"><b>٢</b><span>افتح <code dir="ltr">chrome://extensions</code>، فعّل «وضع المطور»، دوس «تحميل غير مضغوط» واختار الفولدر.</span></div>
-          <div class="step"><b>٣</b><span>دوس الأيقونة والصق <b>مفتاح الحساب</b> مرة واحدة عشان الفحص يتسجل هنا.</span></div>
-        </div>
-        <div class="actions">
-          <button class="btn primary sm" id="start-talk" type="button">اتكلم — قول اللي محتاجه</button>
-          <button class="btn ghost sm" id="start-scan" type="button">افحص ملف من هنا</button>
-          <button class="btn ghost sm" id="start-space" type="button">اسأل مستنداتك</button>
-          <button class="btn ghost sm" id="start-agent" type="button">امتلك ذكاءك</button>
-        </div>
-        <p class="fine"><b>الإضافة بتقرا اللي بيتكتب في شات جي بي تي وكلود وجيميني</b> عشان تفحصه قبل الإرسال. الفحص بيحصل على جهازك، واللي بيوصل حسابك: <b>نوع الحساس وعدده والدومين والوقت</b> — مش النص ولا القيمة.</p>
-        <p class="fine">الإضافة مش على متجر Chrome: النشر في المتجر بيحتاج رسوم مرة واحدة، ومفيش أي مبلغ مدفوع في المنتج.</p>
-      </div>
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <div class="eyebrow">الحدود</div>
-            <h2>إيه اللي بيتعدّ وإيه اللي بلا حدود</h2>
-          </div>
-        </div>
-        <div class="two">
-          <div>
-            <div class="sec-h">بلا حدود — تكلفتنا صفر</div>
-            <ul class="limits">
-              <li>الفحص والتعمية (بيحصلوا في المتصفح)</li>
-              <li>التسجيل والسجل والبروفايل</li>
-              <li>رفع المستندات والبحث فيها والتصدير</li>
-            </ul>
-          </div>
-          <div>
-            <div class="sec-h">بيتعدّ — نداء موديل</div>
-            <ul class="limits">
-              <li>٣٠ رد موديل في الشهر على المجاني</li>
-              <li>لما الرصيد يخلص، الرد بس هو اللي بيقف — مش الحساب</li>
-              <li>الصوت على السيرفر لما يتوصل</li>
-            </ul>
-          </div>
-        </div>
-        <p class="fine" id="start-model-note">دلوقتي مفيش موديل متوصل، فمفيش أي بيانات بتخرج من الحساب.</p>
-      </div>
-    </section>
-
-    <!-- ---------- فحص ---------- -->
-    <section id="tab-scan">
-      <div class="panel" id="scan-panel">
-        <div class="panel-head">
-          <div>
-            <h2>ملف جديد</h2>
-            <p class="fine" id="sector-line"></p>
-          </div>
-          <button class="btn ghost sm" id="change-sector">غيّر القطاع</button>
-        </div>
-
-        <div class="two">
-          <div class="drop" id="drop" tabindex="0" role="button" aria-label="اختار ملف">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-            </svg>
-            <strong>اختار ملف أو ارميه هنا</strong>
-            <span>txt · csv · xlsx · json · تصدير واتساب</span>
-            <input type="file" id="file-input" accept=".txt,.csv,.tsv,.log,.json,.xlsx,text/plain,text/csv" multiple hidden>
-          </div>
-          <div class="paste">
-            <textarea id="paste-box" rows="6" placeholder="أو الصق النص هنا… (محادثة، إيميل، كشف، أي حاجة)"></textarea>
-          </div>
-        </div>
-
-        <div class="files" id="file-list" hidden></div>
-
-        <div class="samples" id="samples">
-          <span>مش عندك ملف؟ عيّنة مولّدة للقطاع (أسماء وأرقام وهمية، ومكتوب عليها):</span>
-          <button class="link-btn" data-sample="__sector__">عيّنة قطاعك</button>
-        </div>
-
-        <div class="privacy-note">
-          <b>البيانات بتروح فين؟</b>
-          <span>الملف بيتقرأ جوه المتصفح. النص <b>مش بيتبعت</b> لأي سيرفر ومش بيتحفظ. اللي بيتحفظ في حسابك: التاريخ، اسم الملف، والأعداد — عشان السجل والعدّاد.</span>
-        </div>
-
-        <label class="lbl">اسم الفحص (يظهر في السجل — اكتبه بنفسك)
-          <input type="text" id="scan-label" maxlength="60" placeholder="مثال: فحص نوفمبر — ملف العملاء">
-        </label>
-        <p class="fine">مش بنحفظ اسم الملف نفسه — بنحفظ بصمة مشفّرة للاسم والامتداد بس. الاسم اللي هتكتبه هو اللي بيظهر في السجل.</p>
-
-        <button class="btn primary lg" id="run" disabled>افحص دلوقتي</button>
-      </div>
-
-      <!-- ---------- التقرير ---------- -->
-      <div id="report" hidden></div>
-    </section>
-
-    <!-- ---------- المساحة ---------- -->
-    <section id="tab-space" hidden>
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>المساحة — اسأل مستندات مكتبك</h2>
-            <p class="fine" id="space-totals">بنجيب المستندات…</p>
-          </div>
-          <button class="btn ghost sm" id="doc-pick">ارفع مستند</button>
-        </div>
-
-        <div class="warn" role="note">
-          <b>الملف بيفضل على جهازك. النص اللي بيتقرا منه هو اللي بيتخزن بره مصر.</b>
-          <span>الملف (PDF أو Word) بيتقرا في المتصفح ومش بيتبعت لنا — اللي بيتخزن على سيرفراتنا (Vercel، أمريكا) هو النص المستخرج منه. يعني نص بيانات عملاء أو مرضى بيخرج من مصر، وده التزام قانوني: قانون حماية البيانات الشخصية ١٥١ لسنة ٢٠٢٠ ولائحته ٨١٦ لسنة ٢٠٢٥ بيربطوا النقل بره مصر بترخيص، وبيانات المرضى أشد. الموديل مقفول افتراضيًا ومش بيتبعتله حاجة غير لما صاحب الحساب يوافق. <b>متحطش بيانات مرضى حقيقية هنا</b> لحد ما مكان المعالج يتقرر.
-        </div>
-
-        <div class="warn" id="model-consent" hidden>
-          <b>قبل أول نداء موديل على مستندات المكتب</b>
-          <span>المقاطع بتتبعت لموديل <b>Gemini</b> من <b>جوجل</b> على الطبقة المجانية، وشروطها بتسمح باستخدام المحتوى لتحسين منتجاتهم ومراجعة بشرية.</span>
-          <span>بيانات عملاء حقيقية ممنوعة على الطبقة المجانية — ده شرط جوجل نفسه. اللي بيتعمّى: الأرقام القومية، الموبايلات، الحسابات البنكية، والأسماء اللي بعد صفات زي المستأجر والعميل. <b>مش كل حاجة</b> — راجع بنفسك قبل ما ترفع بيانات حقيقية. التعمية بتقلل الخطورة ومش إخفاء هوية.</span>
-          <div class="actions">
-            <button class="btn sm" id="consent-yes" type="button">أوافق على إرسال مقاطع معمّاة لموديل Gemini</button>
-            <button class="btn ghost sm" id="consent-no" type="button">لأ، خليني على الإجابة الاستخراجية</button>
-          </div>
-          <span class="fine" id="consent-state"></span>
-        </div>
-        <div class="warn" id="model-optin" hidden>
-          <b>القطاع ده استخراجي افتراضيًا</b>
-          <span>عيادة/معمل/محاماة: الإجابة بتتبني من جمل مستنداتك من غير موديل. لو عايز الموديل يصيغ الإجابة، ده اختيارك انت — والمقاطع بتروح معمية.</span>
-          <div class="actions"><button class="btn ghost sm" id="optin-yes" type="button">شغّل الموديل على مستندات القطاع ده</button></div>
-        </div>
-        <details class="opt" id="paste-opt">
-          <summary>الصق نص — من غير ملف (رسالة، إيميل، عقد، أي كلام)</summary>
-          <textarea id="space-paste" rows="5" placeholder="الصق النص هنا… وبعدها اسأل عليه زي أي مستند"></textarea>
-          <div class="actions"><button class="btn sm" id="paste-add" type="button">أضف النص للمساحة</button></div>
-          <p class="msg" id="paste-note"></p>
-        </details>
-        <details class="opt" id="upload-opt">
-          <summary>رفع مستندات (اختياري — لو عايز تسأل ملفات عندك)</summary>
-          <div class="drop sm" id="doc-drop" tabindex="0" role="button" aria-label="ارفع مستند">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
-          </svg>
-          <strong>ارفع مستند أو ارميه هنا</strong>
-          <span>txt · csv · md · json · xlsx · docx (حتى ٤ م.ب للملف)</span>
-          <input type="file" id="doc-input" accept=".txt,.csv,.tsv,.md,.json,.log,.xlsx,.docx,.pdf" multiple hidden>
-          </div>
-        </details>
-        <p class="msg" id="upload-note"></p>
-
-        <div class="docs" id="docs-list"></div>
-
-        <h2 class="sec-h">سؤالك</h2>
-        <textarea id="q-box" rows="2" placeholder="مثال: كام يوم الإخطار قبل الإخلاء؟ / إيه مواعيد العمل؟"></textarea>
-        <div class="ask-row">
-          <button class="btn primary" id="ask-btn" disabled>اسأل</button>
-          <button class="btn ghost" id="mic-btn" type="button" title="اسأل بصوتك">بالصوت</button>
-          <button class="btn ghost" id="ask-stop" type="button" hidden>وقّف</button>
-          <span class="kbd-hint">Ctrl + K من أي صفحة</span>
-        </div>
-        <p class="msg" id="voice-note"></p>
-        <p class="fine" id="voice-disclose">الصوت بيتحول لنص عند <b>جوجل</b> (Web Speech في كروم) قبل ما يوصلنا — والنص هو اللي بيتعمى قبل أي إرسال للموديل. لو مش عايز، اكتب بدل ما تتكلم.</p>
-        <p class="fine" id="space-model-note">الإجابة بتتبني من جمل مستنداتك نفسها — مفيش موديل متوصل في النسخة دي، ومفيش تحكم في جهازك.</p>
-        <div id="answer"></div>
-      </div>
-    </section>
-
-    <!-- ---------- الوكيل: امتلك ذكاءك ---------- -->
-    <section id="tab-agent" hidden>
-      <div class="agent">
-        <div class="agent-top">
-          <div>
-            <div class="eyebrow">امتلك ذكاءك</div>
-            <h2>اطلب أي حاجة</h2>
-          </div>
-          <span class="agent-state" id="agent-state"><i></i> <span id="agent-state-text">الموديل مش متوصل</span></span>
-        </div>
-        <div class="agent-log" id="agent-log"></div>
-        <div class="agent-compose">
-          <form id="agent-form" class="agent-input" autocomplete="off">
-            <textarea id="agent-input" rows="1" placeholder="اكتب طلبك…"></textarea>
-            <button class="agent-send" id="agent-send" type="submit" aria-label="إرسال">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 12H4m0 0l6-6m-6 6l6 6"/></svg>
-            </button>
-          </form>
-          <div class="agent-voice">
-            <button class="btn ghost sm" id="agent-mic" type="button" title="اتكلم بدل ما تكتب">بالصوت</button>
-            <span class="fine" id="agent-voice-note">الصوت بيتحول لنص عند جوجل (Web Speech)، والنص هو اللي بيتعمى قبل الإرسال.</span>
-          </div>
-          <div class="agent-foot">
-            <span>Enter يبعت · Shift+Enter سطر جديد</span>
-            <span>ردود الموديل: باقي <b id="agent-left">—</b> من <b id="agent-limit">—</b> الشهر ده — وباقي المنتج بلا حدود.</span>
-            <span class="plan-mini" id="agent-plan"></span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ---------- المعرفة ---------- -->
-    <section id="tab-knowledge" hidden>
-      <div id="k-body"><p class="fine">بنحسب البروفايل…</p></div>
-    </section>
-    <!-- ---------- السجل ---------- -->
-    <section id="tab-log" hidden>
-      <div class="panel">
-        <h2>العدّاد</h2>
-        <p class="fine">كل فحص اتعمل على حسابك، بالتاريخ والأعداد. النص مش متسجل، واسم الملف نفسه مش متسجل — بصمة مشفّرة والامتداد، والاسم اللي انت كتبته.</p>
-        <div class="counters" id="counters"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-head">
-          <h2>العمليات</h2>
-          <div style="display:flex;gap:8px">
-            <button class="btn ghost sm" id="refresh-log">تحديث</button>
-            <button class="btn ghost sm" id="clear-log">امسح السجل</button>
-          </div>
-        </div>
-        <div id="log-list"></div>
-      </div>
-    </section>
-
-    <!-- ---------- الحساب ---------- -->
-    <section id="tab-account" hidden>
-      <div class="panel">
-        <h2>الحساب</h2>
-        <div class="rows" id="account-rows"></div>
-      </div>
-      <div class="panel" id="team-panel" hidden>
-        <h2>فريق المكتب</h2>
-        <p class="fine">كل عضو له <b>مفتاحه الخاص</b> — مش مفتاح المكتب. المفتاح بيظهر <b>مرة واحدة</b> وقت الإضافة (المخزّن عندنا هاشه)، والعضو بيلزقه في الإضافة مرة واحدة. لو شلت عضو، مفتاحه بيبطل من أول فحص بعده، والسجل اللي اتكتب باسمه بيفضل مكانه.</p>
-        <div class="rows" id="team-list"></div>
-        <div id="team-key-box" hidden>
-          <p class="msg" id="team-key-msg"></p>
-          <div class="key-row"><code dir="ltr" id="team-key-val"></code><button class="btn ghost sm" id="team-key-copy" type="button">انسخ</button></div>
-        </div>
-        <div class="two">
-          <label class="lbl">اسم العضو
-            <input type="text" id="member-name" placeholder="د. سارة منصور" autocomplete="off">
-          </label>
-          <label class="lbl">الدور
-            <select id="member-role"></select>
-          </label>
-        </div>
-        <label class="lbl">القسم
-          <select id="member-dept"></select>
-        </label>
-        <div class="actions">
-          <button class="btn primary sm" id="member-add" type="button">ضيف عضو</button>
-        </div>
-        <p class="msg" id="team-msg"></p>
-        <p class="fine">الموظف بيفتح تقريره من <a href="member.html" target="_blank" rel="noopener"><b>صفحة العضو</b></a> — بيلزق مفتاحه مرة واحدة، وبيشوف أسئلته هو بس. مفيش باسورد ومفيش إيميل.</p>
-      </div>
-      <div class="panel">
-        <h2>مفتاح الإضافة</h2>
-        <p class="fine"><b>الإضافة بتقرا اللي بيتكتب في شات جي بي تي وكلود وجيميني</b> عشان تفحصه قبل ما يتبعت. الفحص نفسه على جهازك، واللي بيوصل حسابك من الإضافة: <b>نوع الحساس وعدده والدومين والوقت</b> — مش النص ولا القيمة. المفتاح بيتعرض مرة واحدة، والمخزّن عندنا هاشه بس، وبيسمح <b>بالكتابة بس</b> (مش قراءة السجل ولا مسحه).</p>
-        <div class="actions">
-          <button class="btn sm" id="ext-key-new" type="button">ولّد مفتاح جديد</button>
-          <button class="btn ghost sm" id="ext-key-off" type="button">إلغاء المفتاح</button>
-        </div>
-        <div class="key-row" id="ext-key-box" hidden>
-          <code dir="ltr" id="ext-key-val"></code>
-          <button class="btn ghost sm" id="ext-key-copy" type="button">انسخ</button>
-        </div>
-        <p class="msg" id="ext-key-msg"></p>
-        <p class="fine" id="ext-key-state"></p>
-      </div>
-      <div class="panel" id="export-panel">
-        <h2>نزّل كل حاجة عنك</h2>
-        <p class="fine">الملفات دي فيها كل حدث اتسجل في مكتبك، والبروفايل، وقايمة المستندات — <b>من غير نص المستندات نفسها</b>، ومن غير أي حاجة عن مكتب تاني.</p>
-        <p class="fine" id="export-rollup">بنقرا البروفايل…</p>
-        <div class="actions">
-          <button class="btn primary sm" id="acc-exp-json" type="button">JSON</button>
-          <button class="btn ghost sm" id="acc-exp-brain" type="button">Brain</button>
-          <button class="btn ghost sm" id="acc-exp-csv" type="button">CSV</button>
-        </div>
-        <ul class="limits">
-          <li><b>JSON</b> — كل حدث بالتفصيل، وكل بروفايل، وقايمة المستندات. للقراءة الآلية أو للمراجعة.</li>
-          <li><b>Brain</b> — اللي اتعلمه من استخدامك انت: أسئلتك، تصحيحاتك، والمواضيع اللي اشتغلت عليها. تاخده معاك على أي جهاز.</li>
-          <li><b>CSV</b> — نفس الأحداث في جدول بيفتح في إكسل، عشان تراجعه بنفسك أو تديه لحد.</li>
-        </ul>
-        <div class="actions" style="margin-top:10px">
-          <button class="btn sm" id="acc-report" type="button">تقرير الالتزام — اطبع أو احفظ PDF</button>
-        </div>
-        <p class="fine">تقرير بصفحة واحدة: الأرقام ومصدر كل رقم، واللي خرج من مصر وإمتى، وبصمة (SHA-256) تقدر تتأكد بيها إن الأرقام ما اتعدلتش. <b>مش شهادة امتثال</b> — ومكتوب فيه إنه محتاج مراجعة محامي قبل أي جهة تنظيمية.</p>
-        <p class="msg" id="acc-exp-msg"></p>
-      </div>
-      <div class="panel">
-        <h2>الخطة والاستخدام</h2>
-        <div class="stats" id="plan-stats"></div>
-        <p class="fine" id="plan-note"></p>
-        <div class="warn" id="plan-disclosure">
-          <b>الموديل: مين بيشوف إيه</b>
-          <span>المقاطع بتتبعت لموديل <b>Gemini</b> من <b>جوجل</b> على الطبقة المجانية، وشروطها بتسمح باستخدام المحتوى لتحسين منتجاتهم ومراجعة بشرية.</span>
-          <span>بيانات عملاء حقيقية ممنوعة على الطبقة المجانية — ده شرط جوجل نفسه. الإجابة الاستخراجية (من جمل مستنداتك من غير موديل) متاحة دايمًا ومجانية.</span>
-        </div>
-        <button class="btn ghost sm" id="plan-upgrade" type="button" disabled>الاشتراك — قريبًا</button>
-      </div>
-      <div class="panel">
-        <h2>القطاع والقالب</h2>
-        <p class="fine">القطاع بيحدد المعرّفات المهمة ولغة التقرير. تقدر تغيّره في أي وقت.</p>
-        <div class="chips wrap" id="sector-chips-account" role="group"></div>
-        <label class="lbl" id="office-edit-wrap" hidden>اسم المكتب
-          <input type="text" id="office-edit">
-        </label>
-        <button class="btn primary" id="save-account">حفظ</button>
-        <p class="msg" id="account-msg"></p>
-      </div>
-      <div class="panel">
-        <h2>حدود المنتج — بصراحة</h2>
-        <ul class="limits">
-          <li><b>الفحص على جهازك مجاني دايمًا ومش بيتقفل</b> — حتى لو الاشتراك وقف. ده قرار منتج مكتوب هنا عشان محدش يعتبره سهو ويقفله بعدين. اللي بيتقفل مع الاشتراك: مساحة المكتب وسجله وتصديره.</li>
-          <li>الفحص بقواعد ورياضيات، مش موديل ذكاء اصطناعي. النتيجة ثابتة وتقدر تتأكد منها بنفسك.</li>
-          <li>اللي مش معروف بيتكتب «غير معروف» — مش بنخمّن اسم حد ولا تاريخ.</li>
-          <li>التقرير بيقول إن البيانات «مكتوبة في مكان مش مأمّن» — مش إنها «اتسرّبت». مفيش حد يعرف مين شافها.</li>
-          <li>الملفات المدعومة في المساحة: txt · csv · md · json · xlsx (الشيت الأول) · docx · PDF فيه نص. الـPDF الممسوح (سكانر) مش هيتقرا — محتاج OCR.</li>
-          <li>السجل بيحفظ الأعداد واسم الملف بس. لو عايز تمسحه، قول لنا.</li>
-        </ul>
-      </div>
-    </section>
-  </main>
   </div>
-</section>
+</header>
+
+<main>
+
+  <!-- ======================== الهيرو ======================== -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow"><span class="n">RaaS</span><span>·</span><span>نتيجة كخدمة</span></div>
+          <h1>بنبيع نتيجة،<br>مش مقعد.</h1>
+        </div>
+        <div class="hero-side">
+          <p>بوابة الخصوصية بتحوّل ملفات المكتب لوحدات شغل: مستند بيتقرا، بيتصنّف، بيتراجع، وبيتعتمد. الحساب على الوحدة اللي اتقبلت — مش على عدد الموظفين، ومش على عدد الرسايل.</p>
+          <div class="hero-act">
+            <a class="btn primary lg" href="#security">جرّب العدّاد دلوقتي</a>
+            <a class="btn line lg" href="/app.html">افتح حساب</a>
+          </div>
+          <p class="hero-note">العدّاد بيشتغل في المتصفح: مفيش موديل، ومفيش نص بيتبعت. من غير تسجيل دخول.</p>
+        </div>
+      </div>
+
+      <div class="spine" role="list">
+        <div class="spine-row" role="listitem">
+          <span class="i" dir="ltr">00</span><span class="k">النتيجة</span>
+          <span class="v">وحدة شغل واحدة، بمقياس واضح وسعر على الوحدة.</span>
+        </div>
+        <div class="spine-row" role="listitem">
+          <span class="i" dir="ltr">01</span><span class="k">التسليم</span>
+          <span class="v">طابور، ومراجعة، واعتماد، وسجل. مش صندوق شات.</span>
+        </div>
+        <div class="spine-row" role="listitem">
+          <span class="i" dir="ltr">02</span><span class="k">الأمان</span>
+          <span class="v">تعتيم قبل ما أي حاجة تخرج، وتوجيه بين المحركات.</span>
+        </div>
+        <div class="spine-row" role="listitem">
+          <span class="i" dir="ltr">03</span><span class="k">التعلّم</span>
+          <span class="v">التصحيحات والقواعد والاختبارات بتاعة المكتب، وبتتصدّر معاه.</span>
+        </div>
+        <div class="spine-row" role="listitem">
+          <span class="i" dir="ltr">04</span><span class="k">التشغيل</span>
+          <span class="v">سحابة مصرية، أو جهاز المكتب، أو معزول بترخيص.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ٠٠ النتيجة ======================== -->
+  <section class="sec" id="result">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">٠٠</span><span>النتيجة</span></div>
+          <h2>وحدة واحدة، بمقياس واضح.</h2>
+        </div>
+        <div>
+          <p class="lead">الوحدة هي: <b>مستند دخل المكتب، اتصنّف، اتراجع، واتعتمد.</b> مش «استخدام»، ومش «رسالة»، ومش «ساعة». لو المكتب رفض الوحدة، مش بتتحسب.</p>
+          <p class="lead">الحاجة اللي بتتباع هي الوحدة دي. اللي بيمنعها إنها تحصل هي اللي بنشتغل عليه.</p>
+        </div>
+      </div>
+
+      <dl class="spec">
+        <div class="spec-row"><dt>المدخلات</dt><dd>الملف زي ما وصل المكتب: PDF، Word، Excel، CSV، أو تصدير محادثة.</dd></div>
+        <div class="spec-row"><dt>القواعد</dt><dd>قواعد المكتب مكتوبة مرة واحدة: إيه اللي بيتصنّف إزاي، وإيه اللي بيتعمّى، وإيه اللي بيترجع للعميل.</dd></div>
+        <div class="spec-row"><dt>معيار القبول</dt><dd>موظف من المكتب بيعتمد الوحدة. الرفض خلال ٧ أيام = الوحدة مش بتتحسب.</dd></div>
+        <div class="spec-row"><dt>السعر</dt><dd>لكل وحدة مقبولة، مع حد أدنى شهري صغير. مفيش سعر على المقعد.</dd></div>
+      </dl>
+
+      <div class="sectors">
+        <div class="sec-h">الشكل واحد. النتيجة بتتغير.</div>
+        <div class="ex">
+          <article class="ex-card">
+            <h3>مدرسة</h3>
+            <p>تقرير أسبوعي لولي الأمر لكل طالب، من نتايج الامتحانات والواجبات، بصياغة المدرس وباعتماده. المدرس بيراجع ويعدّل، والتقرير بيتبعت بعد موافقته.</p>
+            <div class="ex-unit"><span>الوحدة</span><b>تقرير اتسلّم واتقبل</b></div>
+          </article>
+          <article class="ex-card">
+            <h3>مكتب محاسبة</h3>
+            <p>ملف الشهر بيتقرا ويتصنّف وبيترحّل على دليل الحسابات، والمحاسب بيعتمد القيد أو بيصحّحه. التصحيح بيتحوّل قاعدة للمرة الجاية.</p>
+            <div class="ex-unit"><span>الوحدة</span><b>مستند متصنّف ومعتمد</b></div>
+          </article>
+        </div>
+
+        <div class="chips">
+          <span class="chip"><b>عيادة</b> — ورقة تعليمات أو خطاب تحويل، بيعتمده الدكتور</span>
+          <span class="chip"><b>معمل</b> — تقرير نتيجة مفهوم للمريض، بيعتمده الأخصائي</span>
+          <span class="chip"><b>مكتب محاماة</b> — مذكرة أو مستند قضية، بيعتمده المحامي</span>
+          <span class="chip"><b>مستشفى</b> — مسودة ملخص خروج، بيعتمدها القسم</span>
+          <span class="chip"><b>تمويل وتأمين</b> — ملف مطالبة أو مستند عميل، بيعتمده الموظف</span>
+        </div>
+        <p class="lead" style="margin-top:18px">نفس القلب، وكل قطاع بيغيّر: الوظيفة، والتكاملات، والقانون، ومكان التشغيل. البنوك مش عميل مباشر دلوقتي — لازم تسجيل مورد في البنك المركزي، فالدخول ليها بيكون عبر شريك.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ٠١ التسليم ======================== -->
+  <section class="sec alt" id="delivery">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">٠١</span><span>التسليم</span></div>
+          <h2>التسليم طابور. مش شات.</h2>
+        </div>
+        <div>
+          <p class="lead">الشات بيرجّع كلام. الطابور بيرجّع شغل: كل وحدة ليها حالة، ومراجع، ومعتمد، وسطر في السجل.</p>
+          <p class="lead">مفيش صندوق شات في المنتج. أي وحدة بتتحسب، لازم تعدّي على بوابة اعتماد بشرية الأول.</p>
+        </div>
+      </div>
+
+      <div class="flow">
+        <div class="flow-step"><span class="i">١</span><b>استلام</b><span>الملف بيوصل من الإيميل أو الرفع أو تصدير المحادثة.</span></div>
+        <div class="flow-step"><span class="i">٢</span><b>تصنيف</b><span>النوع والحقول، على قواعد المكتب.</span></div>
+        <div class="flow-step"><span class="i">٣</span><b>مراجعة</b><span>الموظف بيعدّل أو بيرفض، والتعديل بيتسجل.</span></div>
+        <div class="flow-step"><span class="i">٤</span><b>اعتماد</b><span>الوحدة بتتحسب هنا بس.</span></div>
+        <div class="flow-step"><span class="i">٥</span><b>سجل</b><span>مين عدّل إيه وامتى، ومن أنهي مستند.</span></div>
+      </div>
+
+      <div class="queue">
+        <div class="queue-cap"><span>مثال — ٤ وحدات في طابور مكتب واحد</span><span>البيانات مولّدة للعرض</span></div>
+        <table>
+          <thead>
+            <tr><th>الوحدة</th><th>الحالة</th><th>اللي راجعها</th><th>الوقت</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="file">كشف حساب — شركة النيل للتجارة</td><td><span class="st wait">بانتظار المراجعة</span></td><td>—</td><td><span dir="ltr">09:12</span></td></tr>
+            <tr><td class="file">فاتورة مشتريات — الدلتا للأدوية</td><td><span class="st ok">معتمد</span></td><td>م. عبد العظيم</td><td><span dir="ltr">09:31</span></td></tr>
+            <tr><td class="file">مذكرة — قضية ١٢٤٥/٢٠٢٦</td><td><span class="st back">مرتجع للتصحيح</span></td><td>أ. كريم فؤاد</td><td><span dir="ltr">10:04</span></td></tr>
+            <tr><td class="file">تقرير أسبوعي — طالب</td><td><span class="st ok">معتمد</span></td><td>أ. منى كامل</td><td><span dir="ltr">11:20</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ٠٢ الأمان + العدّاد ======================== -->
+  <section class="sec" id="security">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">٠٢</span><span>الأمان</span></div>
+          <h2>التعتيم قبل ما الملف يخرج.</h2>
+        </div>
+        <div>
+          <p class="lead">قبل أي حاجة تروح لمحرك، الأرقام والأسماء والحقول الحساسة بتتعمّى على الجهاز. العدّاد تحت شغّال بنفس المحرّك: قواعد وتحقق حسابي، من غير أي موديل.</p>
+          <p class="lead">بعد التعتيم، كل شغلة بتروح للمحرك الأنسب: الرخيص للساهل، والأقوى للي محتاج تفكير. وتقدر تقفل المحركات الخارجية خالص.</p>
+        </div>
+      </div>
+
+      <div class="gate">
+        <div class="gate-in">
+          <div class="gate-l">
+            <div class="gate-lab"><span>النص</span><span id="gate-status">مفيش حاجة اتبعتت لأي سيرفر</span></div>
+            <textarea id="gate-text" spellcheck="false" aria-label="النص اللي هيتفحص" placeholder="الصق نص من ملف أو محادثة… رقم قومي، موبايل، حساب بنكي، تشخيص، توكيل — أي حاجة حساسة. أو اختار عيّنة مولّدة تحت."></textarea>
+            <div class="samples" id="gate-samples" aria-label="عيّنات مولّدة"></div>
+            <div class="gate-act">
+              <button class="btn primary" id="gate-run" type="button">عدّ</button>
+              <button class="btn line" id="gate-clear" type="button">مسح</button>
+              <label class="btn line" for="gate-file" style="cursor:pointer">ارفع ملف</label>
+              <input type="file" id="gate-file" accept=".txt,.csv,.tsv,.log,.json,text/plain,text/csv" hidden>
+            </div>
+            <p class="gate-hint">النص بيتقرا في المتصفح. مش بيتبعت، ومش بيتحفظ. لو رفعت ملف، اسمه مش بيتحفظ كمان.</p>
+            <select id="gate-sector" hidden aria-hidden="true" tabindex="-1">
+              <option value="general">عام</option>
+              <option value="accounting">محاسبة</option>
+              <option value="law">محاماة</option>
+              <option value="clinic">عيادة</option>
+              <option value="lab">معمل</option>
+            </select>
+          </div>
+          <div class="gate-r" aria-live="polite">
+            <div id="gate-out"><p class="gate-empty">الصق نص أو اختار عيّنة، وبعدها دوس «عدّ».</p></div>
+          </div>
+        </div>
+      </div>
+
+      <dl class="spec" style="margin-top:clamp(28px,4vw,44px)">
+        <div class="spec-row"><dt>إيه اللي بيتحقق منه فعلًا</dt><dd>رقم قومي ١٤ رقم بخانة تحقق وتاريخ ميلاد ومحافظة · حساب بنكي بمعيار mod 97 · بطاقة بخانة Luhn · موبايل وأرضي بأكواد المحافظات · أسماء وحقول من التسمية أو من عمود الملف.</dd></div>
+        <div class="spec-row"><dt>حد أمانة</dt><dd>خانة تحقق الرقم القومي المستخدمة هي الطريقة الشائعة بين المطوّرين، مش خوارزمية منشورة رسميًا. عشان كده الرقم اللي بنيته صح وخانته مش متطابقة بيتحسب «تحقق جزئي» وبيتعرض لوحده — مش بيتشال من العد، ومش بيتقال عليه متحقق.</dd></div>
+        <div class="spec-row"><dt>الموجّه</dt><dd>شغلة سهلة تروح لمحرك رخيص، وشغلة محتاجة تفكير تروح لمحرك أقوى، واللي ممنوع يخرج بيتعامل محليًا. الاختيار ده سياسة في المكتب، مش إعداد مخفي.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ======================== ٠٣ التعلّم ======================== -->
+  <section class="sec alt" id="learning">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">٠٣</span><span>التعلّم</span></div>
+          <h2>تصحيح المكتب بيبقى ملك المكتب.</h2>
+        </div>
+        <div>
+          <p class="lead">كل تصحيح بيديه موظف بيتحول قاعدة للمكتب. المرة الجاية الشغل بيطلع صح من غير ما حد يشرح تاني. بعد ستين يوم عند المكتب أصل، مش اشتراك.</p>
+          <p class="lead">ولو مشي، بياخد الأصل معاه: قواعد، وتصحيحات، وسجل — ملفات تصدير كاملة.</p>
+        </div>
+      </div>
+
+      <div class="run">
+        <div class="run-cell"><span class="i">أ</span><b>التصحيح بيتحوّل قاعدة</b><span>اللي الموظف عدّله بيتسجل بالفرق: إيه اللي كان، وإيه اللي بقى الصح.</span></div>
+        <div class="run-cell"><span class="i">ب</span><b>اختبار قبل أي تحويل</b><span>قبل ما المكتب يحوّل لمحرك تاني، الشغل القديم بيتشغّل على الجديد ويقارن. لو الدقة نزلت، التحويل بيقف.</span></div>
+        <div class="run-cell"><span class="i">ج</span><b>تصدير كامل</b><span>JSON وCSV لكل حدث وقاعدة وبروفايل — يفتح في Excel عربي، وينقل لمكان تاني.</span></div>
+      </div>
+
+      <p class="lead" style="margin-top:clamp(24px,3vw,36px);max-width:70ch">التصدير ده بيضعّف ارتباط العميل بينا، وده مقصود. اللي عايزين نمسك العميل بيه مش إننا الوحيدين اللي فاهمين شغله — إن النظام يفضل أحسن من إعادة بناء الشغل من الصفر.</p>
+    </div>
+  </section>
+
+  <!-- ======================== ٠٤ التشغيل ======================== -->
+  <section class="sec" id="run">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">٠٤</span><span>التشغيل</span></div>
+          <h2>وبيشتغل فين.</h2>
+        </div>
+        <div>
+          <p class="lead">نفس النظام، تلات أماكن. الاختيار بيتحدد بالقانون وحجم المكتب، مش بالخطة اللي دفعتها.</p>
+        </div>
+      </div>
+      <div class="run">
+        <div class="run-cell"><span class="i">١</span><b>سحابة مصرية</b><span>البيانات والنص المستخرج جوه مصر، والوصول بالحساب والصلاحيات.</span></div>
+        <div class="run-cell"><span class="i">٢</span><b>جهاز المكتب</b><span>حاوية بتشتغل من غير إنترنت، والتحديث بيتسلّم كملف. مناسب لملفات مينفعش تخرج خالص.</span></div>
+        <div class="run-cell"><span class="i">٣</span><b>معزول بترخيص</b><span>تركيب داخل شبكة العميل، بترخيص مستقل وعقد دعم. للكبار، ومش جزء من نموذج اليوم.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ليه مش كلود ======================== -->
+  <section class="sec dark" id="engine">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">السؤال</span><span>ليه مش Claude‏؟</span></div>
+          <h2>المحرك سلعة.<br>النظام هو المنتج.</h2>
+        </div>
+        <div>
+          <p class="lead">قوة التنفيذ عندنا = قوة أحسن محرك بنناديه، بحكم إننا بنناديه. إحنا مش بنحاول نغلبه، وبنوجّه كل شغلة للأنسب والأرخص.</p>
+          <p class="lead">فالمقارنة الصح مش «ليه مش Claude‏». المقارنة: ليه مش Claude بعد ما تعمل الإعداد والقواعد والمراجعة والمتابعة بنفسك؟</p>
+        </div>
+      </div>
+
+      <div class="cmp">
+        <div class="cmp-row head"><span class="q">الموقف</span><span class="a">وكيل عام</span><span class="b">عندنا</span></div>
+        <div class="cmp-row"><span class="q">كل شهر</span><span class="a">بيعيد شرح قواعد كل عميل ويرفع الملفات</span><span class="b">القواعد محفوظة ومتراكمة</span></div>
+        <div class="cmp-row"><span class="q">خمس موظفين</span><span class="a">كل واحد بطريقته، نفس المستند بيتصنّف بطريقتين</span><span class="b">قواعد واحدة، وسجل واحد</span></div>
+        <div class="cmp-row"><span class="q">الاعتماد</span><span class="a">مفيش طابور، ومفيش سجل تعديلات</span><span class="b">مراجعة واعتماد وسجل</span></div>
+        <div class="cmp-row"><span class="q">محرك جديد نزل</span><span class="a">السلوك بيتغير، ومحدش بيتأكد إن الشغل لسه صح</span><span class="b">اختبارات بتتشغّل قبل التحويل</span></div>
+        <div class="cmp-row"><span class="q">موظف مشي</span><span class="a">«المعرفة» راحت معاه</span><span class="b">المعرفة عند المكتب</span></div>
+        <div class="cmp-row"><span class="q">حساب شخصي</span><span class="a">بيانات عملاء في حساب شخصي</span><span class="b">صلاحيات وسياسة مفروضة على الحساب</span></div>
+      </div>
+
+      <p class="lead" style="margin-top:24px;max-width:78ch">ومش بنقول إننا أقوى من شركات الموديلات في التنفيذ — التنفيذ مش الحاجة اللي بتتباع هنا. اللي بيتباع: الشغل اللي بيمر على قواعد المكتب ويتراجع ويتعتمد ويتحسب.</p>
+    </div>
+  </section>
+
+  <!-- ======================== السعر ======================== -->
+  <section class="sec" id="price">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">السعر</span><span>على الوحدة</span></div>
+          <h2>سعر على الوحدة.<br>مش على المقعد.</h2>
+        </div>
+        <div>
+          <p class="lead">المقعد بيدفع حتى لو ما استفادش، وبيخلّي أي تحسّن في المحرك يقلل إيرادنا. السعر على الوحدة المقبولة بيخلّي مصلحتنا إن الشغل يطلع صح من أول مرة.</p>
+        </div>
+      </div>
+      <dl class="spec">
+        <div class="spec-row"><dt>الوحدة</dt><dd>سعر لكل وحدة مقبولة، والحد الأدنى الشهري صغير.</dd></div>
+        <div class="spec-row"><dt>الرفض</dt><dd>الوحدة المرفوضة خلال ٧ أيام مش بتتحسب، ومش بتدخل في الحد الأدنى.</dd></div>
+        <div class="spec-row"><dt>الرقم</dt><dd>مش منشور، وده مقصود. السعر بيتحدد بعد أسبوعين قياس على ملفاتك — لأن تكلفة الوحدة بتتقاس على شغلك، مش على شغل غيرك.</dd></div>
+        <div class="spec-row"><dt>اللي مش بدفعة</dt><dd>الفحص والتعمية، والسجل، وتصدير كل حاجة، والتحويل بين المحركات.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ======================== الحدود ======================== -->
+  <section class="sec alt" id="limits">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="eyebrow"><span class="n">الحدود</span><span>بصراحة</span></div>
+          <h2>اللي لسه مش موجود.</h2>
+        </div>
+        <div>
+          <p class="lead">الصفحة دي مش عرض تقديمي. دي حالة المنتج دلوقتي، بما فيها اللي ناقص.</p>
+        </div>
+      </div>
+      <ul class="limits">
+        <li><b>الدقة على تصدير واقعي من مكتب لسه متقاسة.</b> مجموعة القياس مبنية عندنا، وكل حالة فيها معروفة الإجابة مقدّمًا.</li>
+        <li><b>النص المستخرج بيتخزن على Vercel (أمريكا) دلوقتي.</b> مش استضافة محلية. قانون حماية البيانات ١٥١ لسنة ٢٠٢٠ ولبائحته بيربطوا النقل بره مصر بترخيص — والتشغيل المحلي في الخطة، مش في النسخة اللي شغالة.</li>
+        <li><b>مفيش موديل متوصل افتراضيًا.</b> اللي بيشتغل فعلًا: القواعد، والتحقق الحسابي، والاسترجاع من مستندات المكتب.</li>
+        <li><b>Excel: الشيت الأول بس.</b> والتواريخ فيه بترجع أرقام تسلسلية.</li>
+        <li><b>الإضافة مش على متجر Chrome.</b> بتركيب يدوي من صفحة الخطوات.</li>
+        <li><b>مفيش عملاء مدفوعين، ومفيش أرقام سوق على الصفحة دي.</b> كل الأمثلة والبيانات على الصفحة مولّدة للعرض.</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-in">
+      <div>
+        <div class="brand"><span class="mark" aria-hidden="true"></span><span>بوابة الخصوصية</span></div>
+        <p>منتج من أولمي ULMI. مستقل عن منتج التعليم. الفحص والتعمية بيشتغلوا على جهاز المكتب.</p>
+      </div>
+      <div>
+        <h4>المنتج</h4>
+        <ul>
+          <li><a href="#result">النتيجة</a></li>
+          <li><a href="#delivery">التسليم</a></li>
+          <li><a href="#security">الأمان والعدّاد</a></li>
+          <li><a href="#price">السعر</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>الوصول</h4>
+        <ul>
+          <li><a href="/app.html">دخول / حساب جديد</a></li>
+          <li><a href="/install.html">تنزيل الإضافة</a></li>
+          <li><a href="/setup.html">خطوات التركيب</a></li>
+          <li><a href="/matrix.html">مصفوفة التغطية</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>بوابة الخصوصية — نتيجة كخدمة</span>
+      <span>الأرقام والأمثلة على الصفحة مولّدة للعرض، مش بيانات عملاء.</span>
+    </div>
+  </div>
+</footer>
 
 <script src="engine.js"></script>
-<script src="redact-core.js"></script>
-<script src="xlsx.js"></script>
-<script src="vendor/pdf.min.js"></script>
-<script src="pdftext.js"></script>
 <script src="samples.js"></script>
-<script src="app.js"></script>
-<script src="start-recent.js"></script>
-<script src="charts.js"></script>
+<script src="gate-demo.js"></script>
 </body>
 </html>
