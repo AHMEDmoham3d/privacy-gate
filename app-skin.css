@@ -1,0 +1,84 @@
+/* ==========================================================================
+   طبقة الشكل للتطبيق — نفس لغة الصفحة العامة.
+   ورق فاتح دافي، حبر أسود، خطوط شعر، زوايا صغيرة. مفيش تدرّج ولا قوس.
+   الملف ده بيتحمّل بعد styles.css وبيغيّر التوكنز والزوايا بس — مفيش منطق.
+   ========================================================================== */
+
+:root{
+  --paper:#FAFAF9;
+  --paper-2:#F2F1F0;
+  --surface:#FFFFFF;
+  --surface-2:#F2F1F0;
+  --ink:#0F0E0D;
+  --ink-2:#33312C;
+  --muted:#706D66;
+  --faint:#8F8B85;
+  --line:#E3E1DE;
+  --line-2:#CECAC6;
+  --accent:#0F0E0D;
+  --accent-soft:#F2F1F0;
+  --accent-tint:#F2F1F0;
+  --accent-tint-2:#E3E1DE;
+  --err:#8C2A20;
+  --err-tint:#F6ECEA;
+  --g1:#0F0E0D;
+  --g2:#0F0E0D;
+  --g3:#0F0E0D;
+  --r:6px;
+  --r-sm:4px;
+  --pill:4px;
+  --arch:10px;
+}
+
+body{
+  background-color:var(--paper);
+  background-image:none;
+  font-size:15px;
+  line-height:1.72;
+}
+
+/* العلامة: مربع بخط واحد بدل دايرة التدرّج */
+.mark{
+  width:12px; height:12px; border-radius:1px 1px 1px 5px;
+  background:var(--ink); border:0;
+  -webkit-mask:none; mask:none;
+}
+.brand.big .mark{width:18px; height:18px}
+
+/* السيريف: Amiri بدل Markazi — نفس عيلة الصفحة العامة */
+@font-face{font-family:"Serif Ar";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/amiri-arabic-400.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;}
+@font-face{font-family:"Serif Ar";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/instrument-serif-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2212;}
+
+.auth-card{border-radius:var(--r)}
+.auth-side h1{line-height:1.24; letter-spacing:-.01em}
+
+/* الأزرار */
+.btn{height:38px; padding:0 18px; font-size:13.5px; border-radius:var(--r-sm); border-color:var(--line-2)}
+.btn.primary{background:var(--ink); border-color:var(--ink); color:#FAFAF9}
+.btn.primary:hover{background:#2A2825; border-color:#2A2825}
+.btn.ghost{background:transparent; border-color:var(--line-2)}
+.btn.ghost:hover{background:var(--paper-2); border-color:var(--ink)}
+.btn.sm{height:32px; padding:0 13px; font-size:12.5px}
+.btn.lg{height:46px; padding:0 24px; font-size:14.5px}
+
+/* الشريط العلوي والتبويبات */
+#view-app > .bar{border-bottom:1px solid var(--line); background:rgba(250,250,249,.92); backdrop-filter:blur(12px)}
+.tab{border-radius:var(--r-sm)}
+.tab.on{background:var(--paper-2); border-color:var(--line-2); color:var(--ink)}
+.seg{border-radius:var(--r-sm); background:var(--paper-2); padding:2px}
+.seg-btn{border-radius:3px}
+.icon-btn{border-radius:var(--r-sm)}
+.actor-sel select{border-radius:var(--r-sm)}
+.chip,.path,.tag,.level,.src-chip,.ans-badge,.ans-conf,.agent-state,.agent-input textarea{border-radius:var(--r-sm)}
+
+/* الكروت */
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
+.panel-head h2{font-size:22px}
+.stat,.stats > *{border-radius:var(--r-sm)}
+.drop,.paste textarea,.warn,.msg{border-radius:var(--r-sm)}
+.step,.card,.chart-band,.chart-cell{border-radius:var(--r)}
+textarea,input[type=text],input[type=email],input[type=password],input[type=number],select{border-radius:var(--r-sm)}
+
+/* شاشة الدخول */
+.auth-side{background:var(--paper-2); border-radius:var(--r)}
+.auth-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r)}
