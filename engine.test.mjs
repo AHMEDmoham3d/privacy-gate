@@ -94,5 +94,24 @@ ok('two records', wres.records === 2, wres.records);
 ok('mask nid hides middle', E.maskValue('national_id', '29503082904221') === '295••••••••21', E.maskValue('national_id', '29503082904221'));
 ok('mask email keeps domain', E.maskValue('email', 'labs@example.com').endsWith('@example.com'));
 
+// 18. السجل التجاري ٦ أرقام والبطاقة الضريبية ٩ — التسمية بالطول، مش بالعمود بس
+const regCsv = 'اسم الشركة,السجل التجاري,البطاقة الضريبية\nالنيل للتجارة,046344,047-554-205\nالدلتا للأدوية,194130,537-587-534';
+const rres = E.analyze({ files: [{ name: 'r.csv', text: regCsv }], sector: 'accounting' });
+const crVals = rres.hits.filter(h => h.type === 'commercial_register').map(h => h.value);
+const tcVals = rres.hits.filter(h => h.type === 'tax_card').map(h => h.value);
+ok('6-digit cell = commercial register', crVals.length === 2 && crVals.indexOf('046344') >= 0, crVals);
+ok('9-digit cell = tax card', tcVals.length === 2 && tcVals.indexOf('047-554-205') >= 0, tcVals);
+ok('no short value labelled tax card', tcVals.every(v => String(v).replace(/\D/g, '').length >= 7), tcVals);
+
+// 19. نفس القاعدة في النص الحر: التسمية مش كفاية لو الطول غلط
+const regProse = 'السجل التجاري رقم 046344 والبطاقة الضريبية 047-554-205 وبطاقة ضريبية 1234567';
+const pres = E.analyze({ files: [{ name: 'p.txt', text: regProse }], sector: 'general' });
+const pcr = pres.hits.filter(h => h.type === 'commercial_register').map(h => h.value.replace(/\D/g, ''));
+const ptc = pres.hits.filter(h => h.type === 'tax_card').map(h => h.value.replace(/\D/g, ''));
+ok('prose 6-digit -> commercial register', pcr.indexOf('046344') >= 0, pcr);
+ok('prose 9-digit -> tax card', ptc.indexOf('047554205') >= 0, ptc);
+ok('prose 7-digit (old form) -> tax card', ptc.indexOf('1234567') >= 0, ptc);
+ok('shape guard exposes the rule', E.regShapeOk('commercial_register', '046344') === true && E.regShapeOk('commercial_register', '0463441') === false, 'shape');
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

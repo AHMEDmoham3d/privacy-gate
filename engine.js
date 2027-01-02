@@ -147,6 +147,17 @@
     sensitive:     { label: 'محتوى حساس',             risk: 'high' }
   };
 
+  /* أطوال الأرقام الحقيقية في مصر: السجل التجاري ٦ أرقام، والبطاقة الضريبية ٩
+     (أو ٧ في الشكل القديم). الرقم اللي مش بالطول ده مش بنسميه بالاسم ده —
+     التسمية الغلط أسوأ من عدم التسمية، لأنها بتحوّل رقم مش حساس لرقم حساس والعكس. */
+  var REG_LEN = { commercial_register: [6], tax_card: [7, 9] };
+  function regShapeOk(type, value) {
+    var lens = REG_LEN[type];
+    if (!lens) return true;
+    var digits = String(asciiDigits(String(value == null ? '' : value))).replace(/\D/g, '');
+    return digits.length > 0 && lens.indexOf(digits.length) >= 0;
+  }
+
   /* ---------- 8. قوالب القطاعات ---------- */
   var SECTORS = {
     general: {
@@ -625,6 +636,7 @@
             var tail = text.slice(origStart, windowEnd);
             var dm = tail.match(/\d(?:[ \-\u2013]*\d){2,}/);
             if (!dm) continue;
+            if (!regShapeOk(rule.type, dm[0])) continue;
             var va = origStart + dm.index, vb = va + dm[0].length;
             if (isClaimed(va, vb)) continue;
             push(rule.type, dm[0].replace(/\D/g, ''), va, vb, { confidence: 'context', note: 'من سياق الكلام' });
@@ -831,6 +843,7 @@
             if (v.length < 2) return;
             if (isClaimed(cell.a, cell.b) && !dropSensitiveAt(cell.a, cell.b)) return;
             if (['national_id', 'mobile', 'iban', 'tax_card', 'commercial_register', 'case_number', 'power_of_attorney'].indexOf(t) >= 0 && !/\d/.test(v)) return;
+            if (!regShapeOk(t, v)) return;
             push(t, v, cell.a, cell.b, { confidence: 'full', note: 'من عمود الملف' });
           });
         });
@@ -911,6 +924,7 @@
     analyze: analyze, parseNID: parseNID, nidCheckDigit: nidCheckDigit,
     ibanMod97: ibanMod97, luhn: luhn, asciiDigits: asciiDigits, maskValue: maskValue,
     parseRecords: parseRecords, SECTORS: SECTORS, TYPES: TYPES, GOV: GOV,
+    regShapeOk: regShapeOk,
     SECTOR_ORDER: SECTOR_ORDER, LABEL_RULES: LABEL_RULES,
     classifyPhone: classifyPhone
   };
